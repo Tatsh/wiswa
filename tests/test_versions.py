@@ -169,7 +169,7 @@ async def test_get_pypi_exclude_newer_duration_forms(
         mocker: MockerFixture,
         toml_value: str,
         pkg: str,
-        use_bare_int: bool  # ruff:ignore[boolean-annotated-positional-parameter]
+        use_bare_int: bool  # ruff:ignore[boolean-type-hint-positional-argument]
 ) -> None:
     uv_dir = tmp_path / '.config' / 'uv'
     uv_dir.mkdir(parents=True)
