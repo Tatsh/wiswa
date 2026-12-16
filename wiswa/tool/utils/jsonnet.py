@@ -214,7 +214,7 @@ def _iter_git_config_paths() -> Iterator[Path]:
 def _origin_url_from_git_config_file(config_path: Path) -> str | None:
     parser = configparser.ConfigParser(interpolation=None)
     # ``str`` preserves key case; ``setattr`` avoids strict stub mismatch on ``optionxform``.
-    setattr(parser, 'optionxform', str)  # ruff:ignore[set-attr-with-constant]
+    setattr(parser, 'optionxform', str)  # ruff:ignore[setattr-with-constant]
     try:
         parser.read(config_path, encoding='utf-8')
     except configparser.Error:
