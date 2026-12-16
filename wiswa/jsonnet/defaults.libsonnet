@@ -27,7 +27,12 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
     'tomlkit' in self.python_deps.main,
   ),
   local is_uv = self.package_manager == 'uv',
-  local github = if settings.using_github then pre_commit_configs.github else [],
+  // The package.json schema check applies to every host, the GitHub Actions checks only to GitHub.
+  local github = [
+    pre_commit_configs.github[0] {
+      hooks: [x for x in super.hooks if settings.using_github || x.id == 'check-jsonschema'],
+    },
+  ],
   local zizmor = if settings.want_zizmor then pre_commit_configs.zizmor else [],
   local cff = if settings.want_cff then pre_commit_configs.cff else [],
   local local_hooks = import 'defaults/pre-commit-config/local.libsonnet',
@@ -167,7 +172,8 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   /** @brief Default Git branch name (on the hosting provider). */
   default_branch: 'master',
   /**
-   * @brief HTML repository URI of the hosting provider.
+   * @brief HTML repository URI of the hosting provider. Set to an empty string for a project with
+   *     no remote repository; repository links are then omitted.
    * @var URL
    */
   repository_uri: utils.gitHubRepositoryUri(self.github.username, self.github_project_name),
@@ -183,10 +189,10 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
    */
   directory_name: std.strReplace(std.strReplace(self.project_name, '@', ''), '/', '-'),
   /**
-   * @brief Homepage URI. Defaults to GitHub Pages.
+   * @brief Homepage URI. Defaults to GitHub Pages when hosted on GitHub, otherwise empty (omitted).
    * @var URL
    */
-  homepage: self.github.pages_uri,
+  homepage: if self.using_github then self.github.pages_uri else '',
   /**
    * These keywords are used to set the `keywords` field in `pyproject.toml` and the `keywords`
    * field in `package.json`. They are also used to set the keywords for a project on GitHub.
@@ -1380,10 +1386,15 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
         [settings.project_name]: '%s.main:main' % settings.primary_module_qualified,
       } else {},
       urls: {
-        homepage: settings.homepage,
-        documentation: settings.documentation_uri,
-        Issues: (if settings.using_github then '%s/issues' else '%s/-/issues') % settings.repository_uri,
-        repository: settings.repository_uri,
+        [k.key]: k.value
+        for k in std.objectKeysValues({
+          homepage: settings.homepage,
+          documentation: settings.documentation_uri,
+          Issues: if settings.repository_uri == '' then '' else
+            (if settings.using_github then '%s/issues' else '%s/-/issues') % settings.repository_uri,
+          repository: settings.repository_uri,
+        })
+        if k.value != ''
       },
     } + if is_uv then {
       dependencies: std.set(to_pep508(py_deps.main)),
@@ -1551,12 +1562,13 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   /** @brief Sphinx documentation configuration. */
   docs_conf: (import 'defaults/docs_conf.libsonnet') + {
     config+: {
-      html_theme_options+: {
-        edit_uri: '/tree/%s/docs' % settings.default_branch,
-        repo_name: settings.directory_name,
-        repo_url: settings.repository_uri,
-        site_url: settings.documentation_uri,
-      },
+      html_theme_options+: (if settings.repository_uri != '' then {
+                              edit_uri: '/tree/%s/docs' % settings.default_branch,
+                              repo_name: settings.directory_name,
+                              repo_url: settings.repository_uri,
+                            } else {}) + (if settings.documentation_uri != '' then {
+                                            site_url: settings.documentation_uri,
+                                          } else {}),
     },
   },
   /** @brief Ruff configuration for test files (`pyproject.toml` inside `tests`). */
@@ -1636,20 +1648,22 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   /** @brief Configuration for `package.json`. */
   package_json: package.get(self) + {
     contributors: ['%s <%s>' % [utils.authorName(x), x.email] for x in settings.authors],
-    homepage: settings.homepage,
     keywords: settings.keywords,
     license: settings.license,
     name: std.asciiLower(settings.project_name),
     packageManager: 'yarn@%s' % settings.yarn_version,
-    repository: {
-      type: 'git',
-      // Use the `git+https://` form rather than SSH so GitHub Packages can auto-link a
-      // freshly published package to the repository on first publish; the SSH form is silently
-      // ignored by the linker and yields `permission_denied: write_package`.
-      url: if settings.using_github then 'git+%s.git' % utils.gitHubRepositoryUri(settings.github_username, settings.github_project_name) else '%s.git' % settings.repository_uri,
-    },
     version: settings.version,
-  } + {
+  } + (if settings.homepage != '' then { homepage: settings.homepage } else {}) + (
+    if settings.repository_uri != '' then {
+      repository: {
+        type: 'git',
+        // Use the `git+https://` form rather than SSH so GitHub Packages can auto-link a
+        // freshly published package to the repository on first publish; the SSH form is silently
+        // ignored by the linker and yields `permission_denied: write_package`.
+        url: if settings.using_github then 'git+%s.git' % utils.gitHubRepositoryUri(settings.github_username, settings.github_project_name) else '%s.git' % settings.repository_uri,
+      },
+    } else {}
+  ) + {
     local run_cmd = if is_uv then 'uv run' else 'poetry run',
     local fail_on_warning_flag = if settings.sphinx_fail_on_warning then '--fail-on-warning ' else '',
     scripts+: if settings.want_docs && settings.project_type == 'python' then {

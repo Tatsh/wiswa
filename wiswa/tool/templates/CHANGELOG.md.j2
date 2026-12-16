@@ -13,5 +13,7 @@ adheres to [Semantic Versioning]({{ changelog_semver_spec_url }}).
 
 First version.
 
+{% if settings.repository_uri %}
 [unreleased]: {{ settings.repository_uri }}/compare/v{{ settings.version }}...HEAD
 [0.0.1]: {{ settings.repository_uri }}/releases/tag/v{{ settings.version }}
+{% endif %}

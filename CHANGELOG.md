@@ -28,6 +28,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `want_clang_format` generates the `clang-format` workflow for any project type (for example
   Objective-C or Python projects with C and C++ sources). It defaults to true for C and C++
   projects. The workflow also runs when `*.mm` files change.
+- An empty `repository_uri` marks a project with no remote repository. Generated files omit the
+  repository, issues, and changelog comparison links.
 
 ### Changed
 
@@ -81,6 +83,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The default `homepage` is empty for projects not hosted on GitHub, instead of a GitHub Pages URL.
+- Projects not hosted on GitHub retain the `package.json` schema check in pre-commit.
+- The Bluesky contact in `SECURITY.md` uses `social.bsky` and appears whenever that value is set.
 - Generated AppImage workflows convert icons to PNG and repair icon links and permissions before
   packaging with current `appimagetool` versions.
 - The default `prettierignore` lists `*.lock` again. `prettier-plugin-toml` parses `uv.lock`, and

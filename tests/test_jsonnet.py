@@ -973,3 +973,46 @@ def test_typescript_dev_deps_include_vite_with_vitest(*, want_tests: bool) -> No
             native_callbacks={'latestNpmPackageVersion': (('package',), lambda _: '1.0.0')}))
     assert ('vite' in out) is want_tests
     assert ('vitest' in out) is want_tests
+
+
+@pytest.mark.parametrize(('repository_uri', 'expected'), [
+    ('', {
+        'hooks': ['check-jsonschema'],
+        'package_json': [],
+        'theme': [],
+        'urls': {}
+    }),
+    ('https://github.com/o/p', {
+        'hooks': ['check-github-actions', 'check-github-workflows', 'check-jsonschema'],
+        'package_json': ['homepage', 'repository'],
+        'theme': ['edit_uri', 'repo_name', 'repo_url'],
+        'urls': {
+            'Issues': 'https://github.com/o/p/issues',
+            'homepage': 'https://o.github.io/p/',
+            'repository': 'https://github.com/o/p'
+        }
+    }),
+])
+def test_repository_links_follow_repository_uri(repository_uri: str,
+                                                expected: dict[str, object]) -> None:
+    result = json.loads(
+        _jsonnet.evaluate_snippet('snippet',
+                                  f"""
+            local s = (import 'defaults.libsonnet') + {{
+              documentation_uri: '',
+              github_username: 'o',
+              project_name: 'p',
+              repository_uri: {json.dumps(repository_uri)},
+            }};
+            {{
+              hooks: [h.id for r in s.pre_commit_config.repos
+                      if std.endsWith(r.repo, 'check-jsonschema') for h in r.hooks],
+              package_json: [k for k in ['homepage', 'repository']
+                             if std.objectHas(s.package_json, k)],
+              theme: [k for k in ['edit_uri', 'repo_name', 'repo_url', 'site_url']
+                      if std.objectHas(s.docs_conf.config.html_theme_options, k)],
+              urls: s.pyproject.project.urls,
+            }}
+            """,
+                                  jpathdir=[str(_WISWA_JSONNET)]))
+    assert result == expected

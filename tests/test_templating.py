@@ -1317,3 +1317,23 @@ async def test_write_claude_when_skills_template_dir_absent(
     assert (out / '.claude/agents/regen.md').exists()
     assert (out / 'CLAUDE.md').exists()
     assert not (out / '.claude/skills').exists()
+
+
+@pytest.mark.parametrize(('repository_uri', 'bsky'),
+                         [('', ''), ('https://github.com/test/testproject', 'Someone')])
+async def test_write_templated_files_repository_and_contact_links(tmp_path: Path,
+                                                                  monkeypatch: pytest.MonkeyPatch,
+                                                                  repository_uri: str,
+                                                                  bsky: str) -> None:
+    settings = _make_settings(project_type='generic', repository_uri=repository_uri, want_ai=False)
+    settings['social']['bsky'] = bsky
+    with importlib.resources.as_file(importlib.resources.files('wiswa.tool')) as module_path:
+        out = tmp_path / 'proj'
+        out.mkdir()
+        monkeypatch.chdir(out)
+        await write_templated_files(module_path, cast('Any', settings))
+    changelog = (out / 'CHANGELOG.md').read_text(encoding='utf-8')
+    assert ('[unreleased]: https://github.com/test/testproject/compare/'
+            in changelog) is bool(repository_uri)
+    security = (out / 'SECURITY.md').read_text(encoding='utf-8')
+    assert ('https://bsky.app/profile/someone.bsky.social' in security) is bool(bsky)
