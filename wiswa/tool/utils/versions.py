@@ -479,7 +479,7 @@ async def get_npm_latest_package_version(
         if ver.is_prerelease or ver.is_devrelease:
             continue
         try:
-            pub_date = datetime.fromisoformat(pub_date_str)
+            pub_date = datetime.fromisoformat(pub_date_str).astimezone(UTC)
         except ValueError:
             continue
         if pub_date > cutoff:
@@ -519,7 +519,7 @@ def _earliest_upload_time(files: list[dict[str, Any]]) -> datetime | None:
         if not isinstance(raw, str):
             continue
         try:
-            dt = datetime.fromisoformat(raw)
+            dt = datetime.fromisoformat(raw).astimezone(UTC)
         except ValueError:
             continue
         if earliest is None or dt < earliest:
