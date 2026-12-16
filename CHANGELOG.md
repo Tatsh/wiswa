@@ -30,6 +30,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   projects. The workflow also runs when `*.mm` files change.
 - An empty `repository_uri` marks a project with no remote repository. Generated files omit the
   repository, issues, and changelog comparison links.
+- Generated VS Code settings for Python projects set `mypy-type-checker.importStrategy` to
+  `fromEnvironment`. The mypy extension's bundled mypy did not see the project's dependencies,
+  stubs, or plugins and reported errors that `uv run mypy` did not.
+- Generated VS Code settings for Python projects with docs managed by uv set
+  `esbonio.sphinx.pythonCommand` to the interpreter in `.venv`. Esbonio otherwise used an
+  interpreter that could not import the project for autodoc.
 
 ### Changed
 

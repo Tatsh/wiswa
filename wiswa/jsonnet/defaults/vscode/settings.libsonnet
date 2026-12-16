@@ -11,11 +11,19 @@
    * @param rst_tab_size Tab size for reStructuredText files.
    * @param want_tests Whether to add pytest settings.
    * @param want_yapf Whether to use YAPF as the default formatter for Python.
+   * @param want_docs Whether the project has Sphinx documentation.
+   * @param uv Whether uv manages the project environment in `.venv`.
    * @returns An object representing Python-specific settings.
-   * @pt int, int, int, bool, bool
+   * @pt int, int, int, bool, bool, bool, bool
    * @rv object
    */
-  python_items(python_tab_size=4, python_package_index_depth=100, rst_tab_size=3, want_tests=true, want_yapf=true):: {
+  python_items(python_tab_size=4,
+               python_package_index_depth=100,
+               rst_tab_size=3,
+               want_tests=true,
+               want_yapf=true,
+               want_docs=true,
+               uv=true):: {
     '[python]': {
       'editor.defaultFormatter': if want_yapf then 'eeyore.yapf' else 'charliermarsh.ruff',
       'editor.formatOnSaveMode': 'file',
@@ -44,7 +52,14 @@
   } + (if want_tests then {
          'python.testing.pytestArgs': ['tests'],
          'python.testing.pytestEnabled': true,
-       } else {}) + {
+       } else {}) + (if want_docs && uv then {
+                       // Otherwise esbonio builds the documentation with an interpreter that cannot
+                       // import the project for autodoc.
+                       'esbonio.sphinx.pythonCommand': ['${venv:.venv}'],
+                     } else {}) + {
+    // The bundled mypy does not see the project's dependencies, stubs, or plugins and reports
+    // errors that `uv run mypy` does not.
+    'mypy-type-checker.importStrategy': 'fromEnvironment',
     'restructuredtext.experimental': true,
     'restructuredtext.linter.disabledLinters': ['rstcheck'],
     'restructuredtext.linter.doc8.extraArgs': [
@@ -122,7 +137,9 @@
         settings.python_package_index_depth,
         settings.rst_tab_size,
         settings.want_tests,
-        settings.want_yapf
+        settings.want_yapf,
+        settings.want_docs,
+        settings.package_manager == 'uv'
       ) else {}
   ) + (
     if settings.using_gitlab then { 'yaml.customTags': ['!reference sequence'] } else {}

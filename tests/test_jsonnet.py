@@ -1016,3 +1016,41 @@ def test_repository_links_follow_repository_uri(repository_uri: str,
             """,
                                   jpathdir=[str(_WISWA_JSONNET)]))
     assert result == expected
+
+
+@pytest.mark.parametrize(('overrides', 'expected'), [
+    ({}, {
+        'esbonio.sphinx.pythonCommand': ['${venv:.venv}'],
+        'mypy-type-checker.importStrategy': 'fromEnvironment'
+    }),
+    ({
+        'want_docs': False
+    }, {
+        'mypy-type-checker.importStrategy': 'fromEnvironment'
+    }),
+    ({
+        'package_manager': 'poetry'
+    }, {
+        'mypy-type-checker.importStrategy': 'fromEnvironment'
+    }),
+    ({
+        'project_type': 'typescript'
+    }, {}),
+])
+def test_vscode_settings_use_project_environment(overrides: dict[str, object],
+                                                 expected: dict[str, object]) -> None:
+    result = json.loads(
+        _jsonnet.evaluate_snippet('snippet',
+                                  f"""
+            local s = (import 'defaults.libsonnet') + {{
+              github_username: 'o',
+              project_name: 'p',
+            }} + {json.dumps(overrides)};
+            {{
+              [k]: s.vscode.settings[k]
+              for k in ['esbonio.sphinx.pythonCommand', 'mypy-type-checker.importStrategy']
+              if std.objectHas(s.vscode.settings, k)
+            }}
+            """,
+                                  jpathdir=[str(_WISWA_JSONNET)]))
+    assert result == expected
