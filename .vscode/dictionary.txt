@@ -48,7 +48,6 @@ coverallsapp
 cpack
 ctes
 ctypes
-cuda
 cutoff
 cutoffs
 cyclonedx
@@ -327,7 +326,6 @@ wiswa
 wiswa's
 wmaurer
 wordwrap
-worktrees
 wraparguments
 wrapcollections
 wrapparameters
