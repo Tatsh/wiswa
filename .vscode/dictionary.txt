@@ -48,6 +48,7 @@ contrib
 coveragerc
 coverallsapp
 cpack
+cpython
 ctes
 ctypes
 cutoff
@@ -118,7 +119,9 @@ gmock
 gnucxx
 gpgsign
 handoff
+hashlib
 henriiik
+hexdigest
 hexliteralcase
 hookimpl
 hostux
@@ -246,7 +249,6 @@ regen
 renderable
 renderables
 resp
-returncode
 ripgreprc
 rockspec
 rstcheck
@@ -314,7 +316,9 @@ undraft
 undrafted
 unlocated
 urllib
+urlopen
 urlparse
+urlretrieve
 userprofile
 varattributes
 vars
