@@ -188,6 +188,7 @@ msys
 mymod
 myproject
 mypy
+mypyc
 namedebug
 namedtuples
 naumovs
