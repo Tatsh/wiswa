@@ -267,6 +267,7 @@ setuptools
 shellcheck
 shellformat
 shopt
+shutil
 signtool
 sigstore
 snapcore
