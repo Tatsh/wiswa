@@ -39,6 +39,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The generated publish workflows wait up to 90 minutes, not 30, for required workflows to
+  complete. A PyInstaller `macos-15` job queued for a runner no longer fails the publish.
 - The generated PyInstaller workflow builds one universal2 macOS binary on the `macos-15` Arm64
   runner, published as `mac-universal2`, instead of separate `mac-x86_64` and `mac-arm64`
   binaries. The runtime dependencies with a thin extension module are merged into universal2
