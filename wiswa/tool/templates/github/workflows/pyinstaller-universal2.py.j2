@@ -50,7 +50,10 @@ def download(requirement: str, platform: str, dest: Path) -> Path | None:
                      '--only-binary=:all:', '--implementation', 'cp', '--python-version',
                      PYTHON_VERSION, '--platform', platform, '--dest', str(dest), requirement),
                     check=False)
-    return next(dest.glob('*.whl'), None) if result.returncode == 0 else None
+    if result.returncode != 0:
+        return None
+    wheel = next(dest.glob('*.whl'), None)
+    return None if wheel is None or wheel.name.endswith('-none-any.whl') else wheel
 
 
 def build_x86_64_openssl() -> Path:

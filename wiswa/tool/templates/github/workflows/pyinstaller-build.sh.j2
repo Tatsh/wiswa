@@ -21,7 +21,7 @@ if [[ -n "${OPENSSL_DIR:-}" ]]; then
     openssl_args=(--add-binary "${OPENSSL_DIR}/bin/*.dll;.")
 fi
 {% endif %}
-{{ 'uv run' if settings.package_manager == 'uv' else 'poetry run --' }} pyinstaller --log-level ERROR --onefile -n "${script_name}" --optimize 1 \
+{{ 'uv run --no-sync' if settings.package_manager == 'uv' else 'poetry run --' }} pyinstaller --log-level ERROR --onefile -n "${script_name}" --optimize 1 \
 {% for mod in settings.pyinstaller.hidden_imports %}
   --hidden-import {{ mod }} \
 {% endfor %}
