@@ -779,12 +779,63 @@ async def test_write_templated_files_python_pyinstaller_matrix_follows_architect
                            want_pyinstaller=True,
                            want_ai=False,
                            using_github=True,
-                           supported_platforms=['macos-arm64', 'windows-x86_64']))
+                           supported_platforms=['macos', 'windows-x86_64']))
     pyinstaller_yml = (out / '.github/workflows/pyinstaller.yml').read_text()
-    assert 'macos-15' in pyinstaller_yml
+    assert "os: 'macos-15'" in pyinstaller_yml
+    assert "suffix: 'mac-universal2'" in pyinstaller_yml
     assert 'windows-latest' in pyinstaller_yml
     assert 'macos-15-intel' not in pyinstaller_yml
+    assert 'mac-arm64' not in pyinstaller_yml
     assert 'windows-11-arm' not in pyinstaller_yml
+
+
+async def test_write_templated_files_python_pyinstaller_macos_universal2(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with importlib.resources.as_file(importlib.resources.files('wiswa.tool')) as module_path:
+        out = await _run_write(
+            monkeypatch, tmp_path, module_path,
+            _make_settings(want_main=True,
+                           want_pyinstaller=True,
+                           want_ai=False,
+                           using_github=True,
+                           supported_platforms='all'))
+    pyinstaller_yml = (out / '.github/workflows/pyinstaller.yml').read_text()
+    assert 'target_arch_args=(--target-arch universal2)' in pyinstaller_yml
+    assert "name: 'Merge native dependencies into universal2 wheels'" in pyinstaller_yml
+    assert "name: 'Verify universal2 binaries'" in pyinstaller_yml
+    assert 'delocate-merge' in pyinstaller_yml
+    assert 'macos-15-intel' not in pyinstaller_yml
+
+
+async def test_write_templated_files_python_pyinstaller_macos_arm64_only(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with importlib.resources.as_file(importlib.resources.files('wiswa.tool')) as module_path:
+        out = await _run_write(
+            monkeypatch, tmp_path, module_path,
+            _make_settings(want_main=True,
+                           want_pyinstaller=True,
+                           want_ai=False,
+                           using_github=True,
+                           supported_platforms=['macos-arm64', 'windows']))
+    pyinstaller_yml = (out / '.github/workflows/pyinstaller.yml').read_text()
+    assert "os: 'macos-15'" in pyinstaller_yml
+    assert "suffix: 'mac-arm64'" in pyinstaller_yml
+    assert 'universal2' not in pyinstaller_yml
+    assert 'delocate' not in pyinstaller_yml
+
+
+async def test_write_templated_files_python_pyinstaller_macos_x86_64_skips_macos(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with importlib.resources.as_file(importlib.resources.files('wiswa.tool')) as module_path:
+        out = await _run_write(
+            monkeypatch, tmp_path, module_path,
+            _make_settings(want_main=True,
+                           want_pyinstaller=True,
+                           want_ai=False,
+                           using_github=True,
+                           supported_platforms=['macos-x86_64', 'windows']))
+    pyinstaller_yml = (out / '.github/workflows/pyinstaller.yml').read_text()
+    assert 'macos-15' not in pyinstaller_yml
 
 
 async def test_write_templated_files_python_windows_only(tmp_path: Path,

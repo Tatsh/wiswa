@@ -28,8 +28,8 @@ local utils = import 'utils.libsonnet';
   /**
    * @brief Check if a platform family is supported, whatever architecture is named.
    *
-   * An entry may carry an architecture (``macos-arm64``), which supports that architecture alone.
-   * The bare family name (``macos``) supports every architecture of it.
+   * An entry may carry an architecture (``windows-arm64``), which supports that architecture alone.
+   * The bare family name (``windows``) supports every architecture of it.
    * @param supported ``'all'``, a platform name, or an array of them.
    * @param family Platform family to look for (e.g. ``macos``).
    * @returns True if the family is supported on at least one architecture.

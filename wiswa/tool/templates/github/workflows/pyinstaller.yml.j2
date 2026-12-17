@@ -1,16 +1,17 @@
 {% from 'github/workflows/pyinstaller-build.sh.j2' import build %}
 {% from 'github/workflows/pyinstaller-test.ps1.j2' import test_powershell %}
 {% from 'github/workflows/pyinstaller-test.sh.j2' import test_bash %}
+{% from 'github/workflows/pyinstaller-universal2.py.j2' import universal2_script %}
 {% set win_sv = settings.github.secret_vars.windows %}
 {% set apple_sv = settings.github.secret_vars.apple %}
 {% set supported = ['all'] if settings.supported_platforms == 'all'
      else ([settings.supported_platforms] if settings.supported_platforms is string
            else settings.supported_platforms) %}
 {% set runners = [
-     {'os': 'macos-15-intel', 'family': 'macos', 'arch': 'x86_64', 'dist_path': 'dist/*',
-      'suffix': 'mac-x86_64'},
+     {'os': 'macos-15', 'family': 'macos', 'arch': 'universal2', 'dist_path': 'dist/*',
+      'suffix': 'mac-universal2'},
      {'os': 'macos-15', 'family': 'macos', 'arch': 'arm64', 'dist_path': 'dist/*',
-      'suffix': 'mac-arm64'},
+      'suffix': 'mac-arm64', 'explicit_only': true},
      {'os': 'windows-latest', 'family': 'windows', 'arch': 'x86_64', 'dist_path': 'dist/*.exe',
       'suffix': 'win-x86_64'},
      {'os': 'windows-11-arm', 'family': 'windows', 'arch': 'arm64', 'dist_path': 'dist/*.exe',
@@ -19,12 +20,15 @@
 {% set macos_matrix = [] %}
 {% set windows_matrix = [] %}
 {% for runner in runners %}
-{% if ('all' in supported or runner.family in supported
-       or runner.family ~ '-' ~ runner.arch in supported)
-      and not (runner.get('public_only', false) and settings.private) %}
+{% if (runner.family ~ '-' ~ runner.arch in supported
+       or (not runner.get('explicit_only', false)
+           and ('all' in supported or runner.family in supported)))
+      and not (runner.get('public_only', false) and settings.private)
+      and not (runner.family == 'macos' and macos_matrix) %}
 {% set _ = (macos_matrix if runner.family == 'macos' else windows_matrix).append(runner) %}
 {% endif %}
 {% endfor %}
+{% set macos_universal2 = macos_matrix and macos_matrix[0].arch == 'universal2' %}
 {% set macos_if = "matrix.os == '" ~ macos_matrix | map(attribute='os') | join("' || matrix.os == '") ~ "'" %}
 {% set windows_if = "matrix.os == '" ~ windows_matrix | map(attribute='os') | join("' || matrix.os == '") ~ "'" %}
 {% set macos_group = '(' ~ macos_if ~ ')' if macos_matrix | length > 1 else macos_if %}
@@ -113,16 +117,19 @@ jobs:
         shell: 'pwsh'
   {% endfor %}
 {% endif %}
-{% if macos_matrix %}
-{# cryptography no longer publishes a macOS x86_64 wheel. The Intel runner therefore compiles it
-   from source against Homebrew OpenSSL. PyInstaller flattens every collected dylib into a single
-   directory, and the older libssl.3.dylib shipped with Python wins the collision. The extension
-   then cannot resolve OpenSSL 3.2 symbols at startup. Static linking removes the dylib dependency
-   and matches what the published wheels do. #}
+{% if macos_universal2 %}
+{# The macOS binary is universal2, built on an Arm64 runner. The python.org interpreter that
+   setup-python installs is already universal2, and uv must use it instead of a managed thin
+   build. Rust targets cover dependencies whose x86_64 half has to be cross-compiled. #}
       - if: runner.os == 'macOS'
-        name: 'Link OpenSSL statically'
+        name: 'Prepare universal2 build'
         run: |
-          echo 'OPENSSL_STATIC=1' >> "$GITHUB_ENV"
+          python_path=$(python -c 'import sys; print(sys.executable)')
+          lipo -verify_arch arm64 x86_64 "${python_path}"
+          echo "UV_PYTHON=${python_path}" >> "$GITHUB_ENV"
+          echo 'UV_PYTHON_PREFERENCE=only-system' >> "$GITHUB_ENV"
+          python -m pip install delocate
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
         shell: 'bash'
 {% endif %}
 {% if settings.package_manager == 'uv' %}
@@ -141,6 +148,19 @@ jobs:
           uv sync{{ ' ' + settings.pyinstaller.uv_sync_args | join(' ') if settings.pyinstaller.uv_sync_args else '' }}
           uv pip install pyinstaller
         shell: 'bash'
+  {% if macos_universal2 %}
+  {# PyInstaller refuses to build a universal2 binary from a thin extension module. Wheels on
+     PyPI are mostly per-architecture, so each thin runtime dependency is merged from its arm64
+     and x86_64 wheels, and an x86_64 half missing from PyPI is cross-compiled. #}
+      - if: runner.os == 'macOS'
+        name: 'Merge native dependencies into universal2 wheels'
+        run: |
+          lipo -verify_arch arm64 x86_64 .venv/bin/python
+          python - <<'EOF'
+          {{ universal2_script() | indent(10) | trim }}
+          EOF
+        shell: 'bash'
+  {% endif %}
 {% else %}
       - name: 'Install dependencies (Poetry)'
         run: |
@@ -152,7 +172,7 @@ jobs:
         env:
           MATRIX_OS: ${{ '{{' }} matrix.os }}
         run: |
-          {{ build(settings) | indent(10) | trim }}
+          {{ build(settings, macos_universal2) | indent(10) | trim }}
         shell: 'bash'
 {% if windows_matrix %}
       - if: {{ windows_group }} && env.WINDOWS_SIGNING_CERT != ''
@@ -225,6 +245,18 @@ jobs:
           rm -f "$cert_path" "$zip_path"
           security delete-keychain "$keychain"
         shell: 'bash'
+  {% if macos_universal2 %}
+      - if: {{ macos_if }}
+        name: 'Verify universal2 binaries'
+        run: |
+          for file in dist/*; do
+            if [[ "${file}" == dist/index.*js ]]; then
+              continue
+            fi
+            lipo -verify_arch arm64 x86_64 "${file}"
+          done
+        shell: 'bash'
+  {% endif %}
       - if: {{ macos_if }}
         name: 'Test binary'
         run: |

@@ -1,5 +1,5 @@
 {% from 'github/workflows/version-info.py.j2' import version_info %}
-{% macro _build_body(settings) %}
+{% macro _build_body(settings, universal2=false) %}
 cat > temp_script.py <<EOF
 from ${python_path} import ${func_name}
 if __name__ == '__main__':
@@ -35,6 +35,9 @@ fi
   --copy-metadata {{ pkg }} \
 {% endfor %}
   -y --version-file version-info.txt \
+{% if universal2 %}
+  "${target_arch_args[@]}" \
+{% endif %}
 {% if settings.pyinstaller.extra_args %}
   {{ settings.pyinstaller.extra_args | join(" ") }} \
 {% endif %}
@@ -46,8 +49,14 @@ if [[ "${ACTIONS_RUNNER_DEBUG}" == 'true' ]]; then
     cat "${script_name}.spec"
 fi
 {% endmacro %}
-{% macro build(settings) %}
+{% macro build(settings, universal2=false) %}
     {% set single = settings.pyinstaller.include_only | length == 1 %}
+    {% if universal2 %}
+target_arch_args=()
+if [[ "${MATRIX_OS}" == macos* ]]; then
+    target_arch_args=(--target-arch universal2)
+fi
+    {% endif %}
 project_name=$(tomlq -r '.project.urls.repository|split("/")[-1]' pyproject.toml)
 vers="$(tomlq -r '.project.version|split(".")|map(tonumber)|@csv' pyproject.toml),0"
 version=$(tomlq -r .project.version pyproject.toml)
@@ -56,7 +65,7 @@ script_name='{{ settings.pyinstaller.include_only[0] }}'
 IFS=$' ' read -r python_path func_name < <(tomlq -r '.project.scripts."'"${script_name}"'"|split(":")|join(" ")' pyproject.toml)
 func_name="${func_name#"${func_name%%[![:space:]]*}"}"
 func_name="${func_name%"${func_name##*[![:space:]]}"}"
-{{ _build_body(settings) }}
+{{ _build_body(settings, universal2) }}
     {% else %}
         {% if settings.pyinstaller.include_only | length > 1 %}
 include_only=(
@@ -98,7 +107,7 @@ while IFS=$' ' read -r script_name python_path func_name; do
         {% endif %}
     func_name="${func_name#"${func_name%%[![:space:]]*}"}"
     func_name="${func_name%"${func_name##*[![:space:]]}"}"
-    {{ _build_body(settings) | shell_indent(4) | trim }}
+    {{ _build_body(settings, universal2) | shell_indent(4) | trim }}
 done < <(tomlq -r '.project.scripts|to_entries[]|"\(.key) \(.value|split(":")|join(" "))"' pyproject.toml)
     {% endif %}
 {% endmacro %}

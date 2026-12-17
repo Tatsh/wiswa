@@ -39,6 +39,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The generated PyInstaller workflow builds one universal2 macOS binary on the `macos-15` Arm64
+  runner, published as `mac-universal2`, instead of separate `mac-x86_64` and `mac-arm64`
+  binaries. The runtime dependencies with a thin extension module are merged into universal2
+  wheels with `delocate-merge`, and an x86_64 half absent from PyPI is cross-compiled (with a
+  static x86_64 OpenSSL for `cryptography`). A `lipo` check rejects a binary without both
+  architectures. Only the Arm64 half runs in CI. `supported_platforms` selects the macOS build
+  with `'macos'` or `'macos-universal2'`. `'macos-arm64'` alone selects an Arm64 binary for a
+  project whose dependencies have no x86_64 build, and `'macos-x86_64'` selects no macOS build.
 - The generated Flatpak manifest and `snapcraft.yaml` build from the project's Git repository at
   the release tag instead of a local directory. The Flatpak source is a `type: git` entry with
   `tag: v<version>`, and the Snap part sets `source` to the repository and `source-tag` to the
@@ -118,6 +126,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- The `macos-15-intel` runner and the `OPENSSL_STATIC` step from the generated PyInstaller
+  workflow. GitHub retires its Intel macOS images on 29 November 2027.
 - Python 3.10 support, in Wiswa and in the generated projects. `supported_python_versions` defaults
   to 3.11 to 3.14, so projects that use the default require Python 3.11 after the next regen.
 - The experimental Clang scan-build workflow, its Pages workflow, `want_scan_build`, and

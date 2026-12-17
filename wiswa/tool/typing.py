@@ -396,9 +396,12 @@ class Settings(TypedDict):
     Supported platforms for the project, ``'all'``, string, or an array of strings. Values:
     ``'windows'``, ``'linux'``, ``'macos'``, ``'ios'``.
 
-    A value may name an architecture as well, as in ``'macos-arm64'`` or ``'windows-x86_64'``, which
-    supports that architecture alone; the bare name supports every architecture. Architectures are
-    ``'arm64'`` and ``'x86_64'``, and only the PyInstaller build matrix distinguishes them.
+    A value may name an architecture as well, as in ``'windows-x86_64'``, which supports that
+    architecture alone; the bare name supports every architecture. Windows architectures are
+    ``'arm64'`` and ``'x86_64'``, and only the PyInstaller build matrix distinguishes them. The
+    PyInstaller build for macOS is a single universal2 binary, selected by ``'macos'`` or
+    ``'macos-universal2'``. ``'macos-arm64'`` alone selects an Arm64 binary for a project whose
+    dependencies have no x86_64 build, and ``'macos-x86_64'`` selects no macOS build.
     """
     using_django: bool
     """If the project is using Django."""

@@ -9,6 +9,8 @@ appimage
 appimagetool
 appinfo
 appstore
+archflags
+archs
 asyncio
 authenticode
 autodoc
@@ -59,6 +61,7 @@ datatables
 davidanson
 dbuild
 debugpy
+delocate
 devmode
 devrelease
 dictsort
@@ -88,6 +91,7 @@ esbenp
 esbonio
 excinfo
 exponentcase
+extractall
 fastmcp
 fdroid
 fileprivate
@@ -158,6 +162,7 @@ libname
 librsvg
 libsonnet
 linters
+lipo
 localappdata
 lstrip
 luacheck
@@ -241,11 +246,13 @@ regen
 renderable
 renderables
 resp
+returncode
 ripgreprc
 rockspec
 rstcheck
 rsvg
 ruiquelhas
+rustup
 samuelcolvin
 sarif
 savestepsize
@@ -267,6 +274,7 @@ snapcraft
 softprops
 soupsieve
 sphinxcontrib
+splitlines
 sqlalchemy
 sqlfluff
 srcs

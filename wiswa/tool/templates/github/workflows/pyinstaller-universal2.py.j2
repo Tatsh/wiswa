@@ -1,0 +1,125 @@
+{% macro universal2_script() %}
+from __future__ import annotations
+
+from pathlib import Path
+import importlib.metadata
+import json
+import os
+import re
+import subprocess as sp
+import sys
+import tarfile
+import tempfile
+
+PYTHON_VERSION = f'{sys.version_info.major}.{sys.version_info.minor}'
+SITE_PACKAGES = Path(f'.venv/lib/python{PYTHON_VERSION}/site-packages')
+WORK = Path(os.environ['RUNNER_TEMP']) / 'universal2'
+
+
+def canonical(name: str) -> str:
+    return re.sub(r'[-_.]+', '-', name).lower()
+
+
+def runtime_requirements() -> list[str]:
+    output = sp.run(('uv', 'export', '--frozen', '--no-dev', '--all-extras', '--no-emit-project',
+                     '--no-hashes', '--no-annotate', '--no-header', '--format',
+                     'requirements.txt'),
+                    capture_output=True,
+                    check=True,
+                    text=True).stdout
+    return [line.split(';')[0].strip() for line in output.splitlines() if '==' in line]
+
+
+def is_thin(dist: importlib.metadata.Distribution) -> bool:
+    for file in dist.files or ():
+        if file.suffix not in {'.so', '.dylib'}:
+            continue
+        archs = sp.run(('lipo', '-archs', str(file.locate())),
+                       capture_output=True,
+                       check=False,
+                       text=True).stdout.split()
+        if archs and not {'arm64', 'x86_64'} <= set(archs):
+            return True
+    return False
+
+
+def download(requirement: str, platform: str, dest: Path) -> Path | None:
+    dest.mkdir(parents=True, exist_ok=True)
+    result = sp.run((sys.executable, '-m', 'pip', 'download', '--quiet', '--no-deps',
+                     '--only-binary=:all:', '--implementation', 'cp', '--python-version',
+                     PYTHON_VERSION, '--platform', platform, '--dest', str(dest), requirement),
+                    check=False)
+    return next(dest.glob('*.whl'), None) if result.returncode == 0 else None
+
+
+def build_x86_64_openssl() -> Path:
+    prefix = WORK / 'openssl-x86_64'
+    if prefix.exists():
+        return prefix
+    info = json.loads(
+        sp.run(('brew', 'info', '--json=v2', 'openssl@3'), capture_output=True, check=True,
+               text=True).stdout)
+    url = info['formulae'][0]['urls']['stable']['url']
+    archive = WORK / 'openssl.tar.gz'
+    sp.run(('curl', '-fsSL', '-o', str(archive), url), check=True)
+    with tarfile.open(archive) as tar:
+        tar.extractall(WORK, filter='data')
+    source = next(WORK.glob('openssl-*/Configure')).parent
+    sp.run(('./Configure', 'darwin64-x86_64-cc', 'no-shared', 'no-tests',
+            f'--prefix={prefix}', '--libdir=lib'),
+           check=True,
+           cwd=source)
+    sp.run(('make', f'-j{os.cpu_count()}'), check=True, cwd=source)
+    sp.run(('make', 'install_sw'), check=True, cwd=source)
+    return prefix
+
+
+def build(requirement: str, dest: Path, *, cross: bool) -> Path:
+    name = requirement.partition('==')[0]
+    env = os.environ | {'MACOSX_DEPLOYMENT_TARGET': '11.0'}
+    if cross:
+        env |= {
+            'ARCHFLAGS': '-arch x86_64',
+            'CARGO_BUILD_TARGET': 'x86_64-apple-darwin',
+            '_PYTHON_HOST_PLATFORM': 'macosx-11.0-x86_64',
+        }
+    if cross and name == 'cryptography':
+        env |= {
+            'OPENSSL_STATIC': '1',
+            'X86_64_APPLE_DARWIN_OPENSSL_DIR': str(build_x86_64_openssl()),
+        }
+    dest.mkdir(parents=True, exist_ok=True)
+    sp.run((sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--no-binary', name, '--wheel-dir',
+            str(dest), requirement),
+           check=True,
+           env=env)
+    return next(dest.glob('*.whl'))
+
+
+def main() -> None:
+    fused_dir = WORK / 'fused'
+    fused_dir.mkdir(parents=True, exist_ok=True)
+    installed = {
+        canonical(dist.metadata['Name']): dist
+        for dist in importlib.metadata.distributions(path=[str(SITE_PACKAGES)])
+    }
+    for requirement in runtime_requirements():
+        dist = installed.get(canonical(requirement.partition('==')[0]))
+        if dist is None or not is_thin(dist):
+            continue
+        with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+            arm64 = download(requirement, 'macosx_15_0_arm64', Path(tmp, 'arm64'))
+            if arm64 is None:
+                arm64 = build(requirement, Path(tmp, 'arm64-build'), cross=False)
+            x86_64 = (download(requirement, 'macosx_15_0_x86_64', Path(tmp, 'x86_64'))
+                      or build(requirement, Path(tmp, 'x86_64-build'), cross=True))
+            print(f'Merging {arm64.name} and {x86_64.name}.')
+            sp.run(('delocate-merge', '--wheel-dir', str(fused_dir), str(arm64), str(x86_64)),
+                   check=True)
+    if fused := sorted(str(path) for path in fused_dir.glob('*.whl')):
+        sp.run(('uv', 'pip', 'install', '--no-deps', '--reinstall', *fused), check=True)
+
+
+if __name__ == '__main__':
+    main()
+{% endmacro %}
