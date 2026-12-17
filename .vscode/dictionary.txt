@@ -158,6 +158,7 @@ lastexitcode
 launchable
 leafo
 lextudio
+libcrypto
 libera
 liberadotchat
 libjsonnet
