@@ -36,21 +36,22 @@
        * Personal preference really. ``raise NoRowFound`` is just as clear as
        * ``raise NoRowFoundError``.
        */
-      'error-suffix-on-exception-name',
+      'exception-class-without-error-suffix',
       /**
-       * ``incorrect-blank-line-after-class`` wants a blank line after the class docstring; YAPF
-       * removes it.
+       * ``incorrect-blank-line-after-class-docstring`` wants a blank line after the class
+       * docstring; YAPF removes it.
        */
-      'incorrect-blank-line-after-class',
+      'incorrect-blank-line-after-class-docstring',
       /**
-       * ``blank-line-before-function`` does not want a blank line after the signature, yet
-       * ``incorrect-blank-line-before-class`` wants a blank line after a ``class`` line.
+       * ``blank-line-before-function-docstring`` does not want a blank line after the signature,
+       * yet ``incorrect-blank-line-before-class-docstring`` wants a blank line after a ``class``
+       * line.
        */
-      'incorrect-blank-line-before-class',
+      'incorrect-blank-line-before-class-docstring',
       'missing-copyright-notice',
       'missing-todo-author',
       // Disabled because we want """ to always be on its own line for multi-line docstrings.
-      'multi-line-summary-first-line',
+      'multiline-docstring-summary-on-separate-line',
       // Disabled because of false positives.
       'subprocess-without-shell-equals-true',
       'suspicious-subprocess-import',

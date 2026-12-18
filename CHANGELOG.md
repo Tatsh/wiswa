@@ -39,6 +39,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Generated Ruff configuration, the Claude Python rules, and the test `pyproject.toml` use the rule
+  names from Ruff 0.17.7 (for example `exception-class-without-error-suffix` and
+  `too-many-parameters`). Ruff 0.17.7 reports each old name as `renamed-rule`.
 - The generated publish workflows wait up to 90 minutes, not 30, for required workflows to
   complete. A PyInstaller `macos-15` job queued for a runner no longer fails the publish.
 - The generated PyInstaller workflow builds one universal2 macOS binary on the `macos-15` Arm64

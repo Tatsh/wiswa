@@ -1493,8 +1493,8 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
                    // to be written as.
                    'N',
                    'S',
-                   'boolean-type-hint-positional-argument',
-                   'builtin-argument-shadowing',
+                   'boolean-annotated-positional-parameter',
+                   'builtin-parameter-shadowing',
                    'print',
                    'relative-imports',
                    'too-many-blank-lines',
@@ -1503,7 +1503,7 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
                } else (
                  (if settings.want_main && !settings.has_multiple_entry_points then {
                     'per-file-ignores': {
-                      ['%s/main.py' % primary_module_qualified_path]: ['too-many-arguments'],
+                      ['%s/main.py' % primary_module_qualified_path]: ['too-many-parameters'],
                     },
                   } else {})
                  + {

@@ -14,8 +14,8 @@
         /** @brief Ignore these rules for tests. */
         'extend-ignore': [
           'assert',
-          'docstring-missing-returns',
-          'hardcoded-password-func-arg',
+          'missing-docstring-returns-section',
+          'hardcoded-password-argument',
           'hardcoded-password-string',
           'implicit-namespace-package',
           'import-outside-top-level',
@@ -32,8 +32,8 @@
           'undocumented-public-module',
           'undocumented-public-nested-class',
           'undocumented-public-package',
-          'unused-function-argument',
-          'unused-method-argument',
+          'unused-function-parameter',
+          'unused-method-parameter',
         ],
         /**
          * @brief If true, enable preview features.
