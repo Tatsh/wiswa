@@ -236,6 +236,7 @@ max-statements = 100
 exclude = ["tests/test_extensions.py"]
 
 [tool.uv]
+constraint-dependencies = ["roman<5.3"]
 default-groups = "all"
 exclude-newer = "1 week"
 
