@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Generated Dependabot configuration updates pre-commit hooks weekly in one grouped pull request,
+  after the same 7-day cooldown as the other ecosystems. Public projects set the pre-commit.ci
+  `autoupdate_schedule` to `quarterly`. pre-commit.ci cannot disable or delay its autoupdate.
 - `python_requires_floor` sets the lower bound of `requires-python`. The bound may include a patch
   release. It defaults to the first supported version, and to 3.11.5 when that version is 3.11.
   Every soupsieve release that fixes its advisories requires 3.11.5, and every project with docs

@@ -905,6 +905,9 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
            precommit_python_repos + precommit_c_cpp_repos + github + zizmor + cff + [local_hooks.get(settings)] + cspell_hooks,
   } + (if !settings.private then {
          ci: {
+           // pre-commit.ci cannot turn autoupdate off or delay it. Dependabot updates the hooks
+           // after a cooldown instead.
+           autoupdate_schedule: 'quarterly',
            skip: [
              'check-jsonschema',
            ] + (if settings.cspell_pre_commit_hook then ['cspell'] else []) + [

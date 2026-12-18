@@ -52,6 +52,15 @@
                  'package-ecosystem': 'github-actions',
                  schedule: schedule,
                },
+               {
+                 cooldown: cooldown,
+                 directory: '/',
+                 groups: {
+                   'pre-commit': { patterns: ['*'] },
+                 },
+                 'package-ecosystem': 'pre-commit',
+                 schedule: schedule,
+               },
              ]
              + (if settings.project_type == 'python' then python_settings(settings) else [])
              + (if settings.project_type == 'c' || settings.project_type == 'c++' then c_cpp_settings else []),

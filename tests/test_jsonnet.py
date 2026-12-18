@@ -963,6 +963,19 @@ def test_dependabot_npm_ignores_typescript_7_for_typescript_projects(
     assert npm.get('ignore') == expected
 
 
+@pytest.mark.parametrize('project_type', ['c', 'python', 'typescript'])
+def test_dependabot_updates_pre_commit_hooks_after_cooldown(project_type: str) -> None:
+    out = json.loads(
+        _jsonnet.evaluate_snippet(
+            'snippet',
+            f"(import 'defaults/dependabot.libsonnet').updates({{project_type: '{project_type}',"
+            " package_manager: 'uv'})",
+            jpathdir=[str(_WISWA_JSONNET)]))
+    pre_commit = next(u for u in out['updates'] if u['package-ecosystem'] == 'pre-commit')
+    assert pre_commit['cooldown'] == {'default-days': 7}
+    assert pre_commit['groups'] == {'pre-commit': {'patterns': ['*']}}
+
+
 @pytest.mark.parametrize('want_tests', [True, False])
 def test_typescript_dev_deps_include_vite_with_vitest(*, want_tests: bool) -> None:
     out = json.loads(
