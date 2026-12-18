@@ -5,6 +5,13 @@
  */
 {
   /**
+   * @brief Version constraints applied to resolution without adding dependencies.
+   *
+   * roman 5.3 and 5.3.post0 (a sphinx-toolbox dependency) ship a top-level `tests.py` module. It
+   * shadows the project's `tests` directory, so pytest cannot import `tests.*`.
+   */
+  'constraint-dependencies': ['roman<5.3'],
+  /**
    * @brief Default groups for uv dependency management.
    *
    * When using uv, dev dependencies live in `[dependency-groups]` in pyproject.toml.

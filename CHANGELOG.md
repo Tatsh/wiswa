@@ -105,6 +105,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Generated uv configuration constrains `roman` below 5.3. roman 5.3 and 5.3.post0, a
+  sphinx-toolbox dependency, install a top-level `tests.py` module that shadows the project's
+  `tests` directory, and pytest could not import `tests.*`.
 - The default `homepage` is empty for projects not hosted on GitHub, instead of a GitHub Pages URL.
 - Projects not hosted on GitHub retain the `package.json` schema check in pre-commit.
 - The Bluesky contact in `SECURITY.md` uses `social.bsky` and appears whenever that value is set.

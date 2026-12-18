@@ -963,6 +963,14 @@ def test_dependabot_npm_ignores_typescript_7_for_typescript_projects(
     assert npm.get('ignore') == expected
 
 
+def test_uv_constrains_roman_below_the_releases_with_a_top_level_tests_module() -> None:
+    out = json.loads(
+        _jsonnet.evaluate_snippet('snippet',
+                                  "import 'defaults/uv.libsonnet'",
+                                  jpathdir=[str(_WISWA_JSONNET)]))
+    assert out['constraint-dependencies'] == ['roman<5.3']
+
+
 @pytest.mark.parametrize('project_type', ['c', 'python', 'typescript'])
 def test_dependabot_updates_pre_commit_hooks_after_cooldown(project_type: str) -> None:
     out = json.loads(
