@@ -561,6 +561,25 @@ async def test_write_templated_files_dispatches_project_types(
                 assert (out / 'eslint.config.mts').exists()
 
 
+@pytest.mark.parametrize('want_docs', [False, True])
+async def test_write_templated_files_docs_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *,
+                                               want_docs: bool) -> None:
+    with importlib.resources.as_file(importlib.resources.files('wiswa.tool')) as module_path:
+        settings = _make_settings(project_type='docs-only', want_docs=want_docs)
+        out = await _run_write(monkeypatch, tmp_path, module_path, settings)
+    assert (out / 'docs/conf.py').exists() is want_docs
+    assert not (out / 'docs/badges.rst').exists()
+    assert not (out / 'mymod/__init__.py').exists()
+    readme = (out / 'README.md').read_text(encoding='utf-8')
+    assert ('## Building' in readme) is want_docs
+    assert ('## Installation' in readme) is not want_docs
+    if want_docs:
+        index = (out / 'docs/index.rst').read_text(encoding='utf-8')
+        assert index.startswith('testdir\n=======\n')
+        assert '.. toctree::' in index
+        assert 'automodule' not in index
+
+
 async def test_write_templated_files_unknown_type_warns(tmp_path: Path,
                                                         monkeypatch: pytest.MonkeyPatch,
                                                         caplog: pytest.LogCaptureFixture) -> None:

@@ -354,6 +354,12 @@ async def write_templated_files(module_path: Path,
         case 'c':
             await _write_templated_files_c_cpp(templates_dir, resolve_template, write_file)
             await _write_templated_files_c(settings, templates_dir, resolve_template, write_file)
+        case 'docs-only':
+            if settings['want_docs']:
+                await asyncio.gather(
+                    write_file(resolve_template(templates_dir / 'docs/conf.py.j2'), 'docs/conf.py'),
+                    write_file(resolve_template(templates_dir / 'docs/index.rst.j2'),
+                               'docs/index.rst'))
         case 'lua':
             await _write_template_files_lua(templates_dir, resolve_template, write_file)
         case 'typescript':

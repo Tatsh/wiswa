@@ -11,6 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `docs-only` project type for reStructuredText Sphinx sites. The generated `pyproject.toml` is a
+  uv non-package project with `dev` and `docs` dependency groups (`docs_pyproject`). The project
+  receives `docs/conf.py`, a toctree `docs/index.rst`, `.readthedocs.yaml`, `yarn gen-docs`, and
+  uv pre-commit hooks. Tests, packaging, and Python linters are not generated.
 - Generated Dependabot configuration updates pre-commit hooks weekly in one grouped pull request,
   after the same 7-day cooldown as the other ecosystems. Public projects set the pre-commit.ci
   `autoupdate_schedule` to `quarterly`. pre-commit.ci cannot disable or delay its autoupdate.

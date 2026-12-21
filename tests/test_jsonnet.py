@@ -32,6 +32,7 @@ _WISWA_JSONNET = Path(__file__).resolve().parent.parent / 'wiswa' / 'jsonnet'
 @pytest.mark.parametrize(('project_type', 'stubs_only', 'languages'), [
     ('other', False, ['actions']),
     ('lua', False, ['actions']),
+    ('docs-only', False, ['actions']),
     ('python', True, ['actions']),
     ('python', False, ['python', 'actions']),
     ('c', False, ['c-cpp', 'actions']),
@@ -53,6 +54,67 @@ def test_default_codeql_languages(project_type: str, *, stubs_only: bool,
             """,
                                   jpathdir=[str(_WISWA_JSONNET)]))
     assert result == {'enabled': True, 'languages': languages}
+
+
+def test_docs_only_defaults() -> None:
+    result = json.loads(
+        _jsonnet.evaluate_snippet('snippet',
+                                  """
+            local settings = (import 'defaults.libsonnet') + { project_type: 'docs-only' };
+            {
+              cz_version_files: settings.cz.commitizen.version_files,
+              extensions: settings.docs_conf.extensions,
+              gitignore: settings.gitignore,
+              uv_package: settings.docs_pyproject.tool.uv.package,
+              want_tests: settings.want_tests,
+            }
+            """,
+                                  jpathdir=[str(_WISWA_JSONNET)]))
+    assert 'pyproject.toml' in result['cz_version_files']
+    assert result['extensions'] == ['sphinx.ext.intersphinx', 'sphinx_immaterial']
+    assert {'/.venv/', '/docs/_build/'} <= set(result['gitignore'])
+    assert result['uv_package'] is False
+    assert result['want_tests'] is False
+
+
+@pytest.mark.parametrize('package_manager', ['poetry', 'uv'])
+def test_docs_only_uses_uv(package_manager: str) -> None:
+    result = json.loads(
+        _jsonnet.evaluate_snippet(
+            'snippet',
+            f"""
+            local settings = (import 'defaults.libsonnet') + {{
+              package_manager: {json.dumps(package_manager)},
+              project_type: 'docs-only',
+            }};
+            {{
+              gen_docs: settings.package_json.scripts['gen-docs'],
+              pyproject: settings.docs_pyproject,
+              repos: [x.repo for x in settings.pre_commit_config.repos],
+            }}
+            """,
+            jpathdir=[str(_WISWA_JSONNET)],
+            native_callbacks={
+                'githubCliUsername': ((), lambda: 'user'),
+                'githubLatestReleaseTag': (('o', 'r', 'a'), lambda _o, _r, _a: 'v1.0.0'),
+                'githubLatestTag': (('o', 'r'), lambda _o, _r: 'v1.0.0'),
+                'latestNpmPackageVersion': (('p',), lambda _p: '1.0.0'),
+                'latestPypiPackageVersion': (('p', 'h', 'py'), lambda _p, _h, _py: '1.0.0'),
+                'latestYarnVersion': ((), lambda: '4.0.0'),
+                'year': ((), lambda: 2026),
+            }))
+    assert result['gen_docs'].startswith('uv run sphinx-build ')
+    assert 'https://github.com/astral-sh/uv-pre-commit' in result['repos']
+    assert not any('ruff' in repo or 'yapf' in repo or 'poetry' in repo for repo in result['repos'])
+    pyproject = result['pyproject']
+    assert [dep.split('>')[0]
+            for dep in pyproject['dependency-groups']['dev']] == ['commitizen', 'cz-path']
+    assert {dep.split('>')[0].split(';')[0]
+            for dep in pyproject['dependency-groups']['docs']} == {
+                'doc8', 'esbonio', 'restructuredtext-lint', 'sphinx', 'sphinx-immaterial'
+            }
+    assert pyproject['project']['dependencies'] == []
+    assert 'doc8' in pyproject['tool']
 
 
 @pytest.mark.parametrize(('using_github', 'private', 'enabled'), [

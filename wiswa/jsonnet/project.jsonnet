@@ -24,7 +24,8 @@ function(settings)
   local gitlab_items = if settings.using_gitlab && std.length(std.objectFields(settings.gitlab_ci)) > 0 then {
     '.gitlab-ci.yml': utils.manifestYaml(settings.gitlab_ci),
   } else {};
-  local readthedocs_items = if settings.want_docs && settings.project_type == 'python' && settings.using_readthedocs then {
+  local is_docs_only = settings.project_type == 'docs-only';
+  local readthedocs_items = if settings.want_docs && (settings.project_type == 'python' || is_docs_only) && settings.using_readthedocs then {
     '.readthedocs.yaml': utils.manifestYaml(settings.readthedocs),
   } else {};
   local tests_items = if settings.project_type == 'python' && settings.want_tests then {
@@ -32,6 +33,8 @@ function(settings)
   } else {};
   local python_items = if settings.project_type == 'python' then {
     'pyproject.toml': utils.manifestToml(settings.pyproject),
+  } else if is_docs_only then {
+    'pyproject.toml': utils.manifestToml(settings.docs_pyproject),
   } else {};
   local cz_json = if settings.project_type != 'python' then {
     '.cz.json': std.manifestJson(settings.cz),

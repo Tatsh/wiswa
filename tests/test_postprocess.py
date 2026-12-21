@@ -553,6 +553,24 @@ async def test_post_process_steps_python_no_docs(tmp_path: Path, monkeypatch: py
     assert not (tmp_path / '.readthedocs.yaml').exists()
 
 
+@pytest.mark.parametrize('want_docs', [False, True])
+async def test_post_process_steps_docs_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                            mocker: MockerFixture, *, want_docs: bool) -> None:
+    monkeypatch.chdir(tmp_path)
+    _setup_python_project(tmp_path)
+    (tmp_path / '.readthedocs.yaml').write_text('test')
+    create_process = mocker.patch('wiswa.tool.utils.postprocess.asyncio.create_subprocess_exec',
+                                  return_value=AsyncMock(returncode=0))
+    create_process.return_value.communicate.return_value = (b'', b'')
+    settings = cast('Any', _make_settings(project_type='docs-only', want_docs=want_docs))
+    await post_process_steps(settings)
+    commands = [call.args for call in create_process.call_args_list]
+    assert ('uv', '--quiet', 'lock', '--upgrade') in commands
+    assert ('uv', '--quiet', 'sync', '--all-groups') in commands
+    assert not any('ruff' in command for command in commands)
+    assert (tmp_path / '.readthedocs.yaml').exists() is want_docs
+
+
 @pytest.mark.parametrize('workflow_file', ['codeql.yml', 'codeql-actions.yml'])
 async def test_post_process_steps_python_no_codeql(workflow_file: str, tmp_path: Path,
                                                    monkeypatch: pytest.MonkeyPatch,
@@ -2008,6 +2026,19 @@ async def test_post_process_steps_badges_docs_non_python_non_github(tmp_path: Pa
     content = readme.read_text(encoding='utf-8')
     assert 'readthedocs' not in content
     assert 'GitHub Pages' not in content
+
+
+async def test_post_process_steps_badges_docs_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                   mocker: MockerFixture) -> None:
+    monkeypatch.chdir(tmp_path)
+    _setup_python_project(tmp_path)
+    readme = tmp_path / 'README.md'
+    readme.write_text('# Project\n\n[![old](http://example.com)]\n\nContent.\n', encoding='utf-8')
+    _mock_subprocess(mocker)
+    settings = cast('Any',
+                    _make_settings(project_type='docs-only', _readme_existed=True, want_docs=True))
+    await post_process_steps(settings)
+    assert 'readthedocs.org/projects/' in readme.read_text(encoding='utf-8')
 
 
 async def test_post_process_steps_no_docs_badges(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

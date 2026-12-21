@@ -634,6 +634,17 @@ async def _post_process_steps_python(settings: Settings,
             await _subprocess_log_run(_build_poetry_export_args(settings, quiet_arg), on_command=oc)
 
 
+async def _post_process_steps_docs_only(settings: Settings,
+                                        *,
+                                        debug: bool = False,
+                                        on_command: Callable[[str], None] | None = None) -> None:
+    quiet_arg = () if debug else ('--quiet',)
+    if not settings['want_docs']:
+        await anyio.Path('.readthedocs.yaml').unlink(missing_ok=True)
+    await _subprocess_log_run(('uv', *quiet_arg, 'lock', '--upgrade'), on_command=on_command)
+    await _subprocess_log_run(('uv', *quiet_arg, 'sync', '--all-groups'), on_command=on_command)
+
+
 @cache
 def _simple_icons_badge(anchor_text: str, logo: str, label: str, color: str, uri: str) -> str:
     return (f'[![{anchor_text}](https://img.shields.io/badge/{label}-{color}?logo={logo})]({uri})')
@@ -711,7 +722,7 @@ def _docs_badges(settings: Settings,
                  pages_workflow_file: str | None = None) -> Iterator[str]:
     if not settings['want_docs'] or settings['private']:
         return
-    if settings['project_type'] == 'python':
+    if settings['project_type'] in {'docs-only', 'python'}:
         yield (f"[![Documentation Status](https://readthedocs.org/projects/"
                f"{settings['github_project_name']}"
                f"/badge/?version=latest)]({settings['documentation_uri']}/?badge=latest)")
@@ -1030,6 +1041,8 @@ async def post_process_steps(settings: Settings,
     match settings['project_type']:
         case 'python':
             await _post_process_steps_python(settings, debug=debug, on_command=on_command)
+        case 'docs-only':
+            await _post_process_steps_docs_only(settings, debug=debug, on_command=on_command)
         case _:
             qa_yml = anyio.Path('.github/workflows/qa.yml')
             if await qa_yml.exists() and 'jobs: {}' in (await qa_yml.read_text(encoding='utf-8')):

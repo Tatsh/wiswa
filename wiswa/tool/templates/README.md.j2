@@ -39,7 +39,7 @@
 {% endif %}
 {% endif %}
 {% if settings.want_docs and not settings.private %}
-{% if settings.project_type == 'python' %}
+{% if settings.project_type in ('docs-only', 'python') %}
 [![Documentation Status](https://readthedocs.org/projects/{{ settings.github_project_name }}/badge/?version=latest)]({{ settings.documentation_uri }}/?badge=latest)
 {% elif settings.using_github %}
 [![GitHub Pages]({{ settings.repository_uri }}/actions/workflows/pages.yml/badge.svg)]({{ settings.github.pages_uri }})
@@ -109,6 +109,16 @@
 
 {{ settings.description | wordwrap(99) }}
 
+{% if settings.project_type == 'docs-only' and settings.want_docs %}
+## Building
+
+```shell
+uv sync
+yarn gen-docs
+```
+
+HTML output is written to `docs/_build/html`.
+{% else %}
 ## Installation
 
 {% if settings.project_type == 'python' %}
@@ -117,6 +127,7 @@ pip install {{ settings.directory_name }}
 ```
 {% else %}
 Not yet written.
+{% endif %}
 {% endif %}
 {% if settings.want_main %}
 ## Usage

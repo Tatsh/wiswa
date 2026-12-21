@@ -26,7 +26,7 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
     self.supported_python_versions[0],
     'tomlkit' in self.python_deps.main,
   ),
-  local is_uv = self.package_manager == 'uv',
+  local is_uv = self.package_manager == 'uv' || self.project_type == 'docs-only',
   // The package.json schema check applies to every host, the GitHub Actions checks only to GitHub.
   local github = [
     pre_commit_configs.github[0] {
@@ -62,7 +62,12 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
    * @var object[]
    */
   package_sources: [],
-  /** @brief Project type. Valid values: python, typescript, xcode, c, c++, generic. */
+  /**
+   * @brief Project type: python, typescript, xcode, c, c++, docs-only, or generic.
+   *
+   * A docs-only project is a reStructuredText Sphinx site managed with uv as a non-package
+   * project (`docs_pyproject`). Code in a docs-only project is illustrative and is not packaged.
+   */
   project_type: 'python',
   /**
    * @brief Yarn version to use.
@@ -739,7 +744,7 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
    * @brief If the project will have tests.
    * @var boolean
    */
-  want_tests: !self.stubs_only,
+  want_tests: !self.stubs_only && self.project_type != 'docs-only',
   /**
    * @brief If the project will use YAPF for formatting.
    *
@@ -880,7 +885,8 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
     local pkg_mgr_hooks = if is_uv then [import 'defaults/pre-commit-config/uv.libsonnet']
     else [import 'defaults/pre-commit-config/poetry.libsonnet'],
     local precommit_python_repos = if settings.project_type == 'python' then
-      pkg_mgr_hooks + poetry_plugin_export + ruff_precommit + yapf_precommit else [],
+      pkg_mgr_hooks + poetry_plugin_export + ruff_precommit + yapf_precommit
+    else if settings.project_type == 'docs-only' then pkg_mgr_hooks else [],
     local precommit_c_cpp_repos = if settings.project_type == 'c' || settings.project_type == 'c++' then [
       import 'defaults/pre-commit-config/clang-format.libsonnet',
     ] else [],
@@ -1220,6 +1226,10 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   local claude_ignore = if self.want_ai then [
     '/.claude/settings.local.json',
   ] else [],
+  local docs_only_ignore = if self.project_type == 'docs-only' then [
+    '/.venv/',
+    '/docs/_build/',
+  ] else [],
   local python_ignore = if self.project_type == 'python' then [
     '/.venv/',
     '/docs/_build/',
@@ -1233,7 +1243,7 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   ] else [],
   local typescript_ignore = if self.project_type == 'typescript' then ['/coverage/'] else [],
   /** @brief Array of .gitignore entries. */
-  gitignore: std.set(self.shared_ignore + python_ignore + cpp_ignore + typescript_ignore +
+  gitignore: std.set(self.shared_ignore + docs_only_ignore + python_ignore + cpp_ignore + typescript_ignore +
                      claude_ignore + if !self.keep_dist then ['/dist/'] else []),
 
   // C/C++ only
@@ -1339,6 +1349,14 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
       dev+: legacy_group('dev'),
       docs+: legacy_group('docs'),
       tests+: legacy_group('tests'),
+    }
+  else if self.project_type == 'docs-only' then
+    local pick(group, names) = { [k]: group[k] for k in names if std.objectHas(group, k) };
+    {
+      main: {},
+      dev: pick(default_deps.dev, ['commitizen', 'cz-path']),
+      docs: pick(default_deps.docs, ['doc8', 'esbonio', 'restructuredtext-lint', 'sphinx', 'sphinx-immaterial', 'tomlkit']),
+      tests: {},
     }
   else {
     main: {},
@@ -1573,6 +1591,33 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
                                             site_url: settings.documentation_uri,
                                           } else {}),
     },
+  } + (if settings.project_type == 'docs-only' then {
+         extensions: ['sphinx.ext.intersphinx', 'sphinx_immaterial'],
+       } else {}),
+  /**
+   * @brief `pyproject.toml` for docs-only projects. It declares metadata for `docs/conf.py` and uv
+   *     dependency groups. The project is never built or installed.
+   */
+  docs_pyproject: {
+    local to_pep508(group) = std.set(
+      std.flatMap(function(k) utils.formatPep508Deps(k, group[k]), std.objectFields(group))
+    ),
+    'dependency-groups': {
+      dev: to_pep508(settings.python_deps.dev),
+      docs: to_pep508(settings.python_deps.docs),
+    },
+    project: {
+      authors: utils.pyprojectAuthors(settings.authors),
+      dependencies: [],
+      description: settings.description,
+      name: settings.project_name,
+      'requires-python': '>=%s' % settings.python_requires_floor,
+      version: settings.version,
+    },
+    tool: {
+      doc8: pyproject.tool.doc8,
+      uv: (import 'defaults/uv.libsonnet') + { package: false },
+    },
   },
   /** @brief Ruff configuration for test files (`pyproject.toml` inside `tests`). */
   tests_pyproject: import 'defaults/pyproject-tests.libsonnet',
@@ -1669,7 +1714,7 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   ) + {
     local run_cmd = if is_uv then 'uv run' else 'poetry run',
     local fail_on_warning_flag = if settings.sphinx_fail_on_warning then '--fail-on-warning ' else '',
-    scripts+: if settings.want_docs && settings.project_type == 'python' then {
+    scripts+: if settings.want_docs && (settings.project_type == 'python' || settings.project_type == 'docs-only') then {
       'gen-docs': '%s sphinx-build --fresh-env %s--builder html --doctree-dir docs/_build/doctrees --define language=en docs docs/_build/html' % [run_cmd, fail_on_warning_flag],
     } + if settings.want_man && settings.project_type == 'python' then {
       'gen-manpage': '%s sphinx-build --fresh-env %s--builder man --doctree-dir docs/_build/doctrees --define language=en docs man' % [run_cmd, fail_on_warning_flag],

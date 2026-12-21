@@ -1,3 +1,13 @@
+{% if settings.project_type == 'docs-only' %}
+{{ settings.directory_name }}
+{{ '=' * (settings.directory_name | length) }}
+
+{{ settings.description }}
+
+.. toctree::
+   :caption: Contents
+   :maxdepth: 2
+{% else %}
 {{ settings.directory_name }}
 =============================
 
@@ -23,3 +33,4 @@ Commands
    ==================
    * :ref:`genindex`
    * :ref:`modindex`
+{% endif %}
