@@ -24,6 +24,14 @@ log = logging.getLogger(__name__)
 __all__ = ('write_templated_files',)
 
 
+async def _warn_stale_docs_only_conf() -> None:
+    conf = anyio.Path('docs/conf.py')
+    # Only the template for other project types extends sys.path for autodoc.
+    if await conf.exists() and 'sys.path.insert(' in await conf.read_text(encoding='utf-8'):
+        log.warning('`docs/conf.py` was generated for another project type and is not regenerated. '
+                    'Delete `docs/conf.py` and run Wiswa again to generate the docs-only version.')
+
+
 class _TemplateEnvTuple(NamedTuple):
     env: jinja2.Environment
     templates_dir: Path
@@ -356,6 +364,7 @@ async def write_templated_files(module_path: Path,
             await _write_templated_files_c(settings, templates_dir, resolve_template, write_file)
         case 'docs-only':
             if settings['want_docs']:
+                await _warn_stale_docs_only_conf()
                 await asyncio.gather(
                     write_file(resolve_template(templates_dir / 'docs/conf.py.j2'), 'docs/conf.py'),
                     write_file(resolve_template(templates_dir / 'docs/index.rst.j2'),

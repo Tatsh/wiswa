@@ -582,6 +582,29 @@ async def test_write_templated_files_docs_only(tmp_path: Path, monkeypatch: pyte
         assert 'automodule' not in index
 
 
+@pytest.mark.parametrize(('conf_text', 'warns'), [
+    ('import sys\nsys.path.insert(0, str(Path(__file__).parent.parent))\n', True),
+    ("extensions = ['sphinx_immaterial']\n", False),
+])
+async def test_write_templated_files_docs_only_stale_conf_warns(tmp_path: Path,
+                                                                monkeypatch: pytest.MonkeyPatch,
+                                                                caplog: pytest.LogCaptureFixture, *,
+                                                                conf_text: str,
+                                                                warns: bool) -> None:
+    out = tmp_path / 'proj'
+    (out / 'docs').mkdir(parents=True)
+    (out / 'docs/conf.py').write_text(conf_text, encoding='utf-8')
+    monkeypatch.chdir(out)
+    with importlib.resources.as_file(importlib.resources.files('wiswa.tool')) as module_path:
+        settings = _make_settings(project_type='docs-only', want_docs=True)
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger='wiswa.tool.utils.templating'):
+            await write_templated_files(module_path, cast('Any', settings), session=None)
+    assert any('Delete `docs/conf.py` and run Wiswa again' in rec.message
+               for rec in caplog.records) is warns
+    assert (out / 'docs/conf.py').read_text(encoding='utf-8') == conf_text
+
+
 async def test_write_templated_files_unknown_type_warns(tmp_path: Path,
                                                         monkeypatch: pytest.MonkeyPatch,
                                                         caplog: pytest.LogCaptureFixture) -> None:

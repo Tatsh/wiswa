@@ -945,6 +945,9 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
           'UV_PROJECT_ENVIRONMENT="$READTHEDOCS_VIRTUALENV_PATH" uv sync --group docs --inexact --all-extras --no-dev',
         ] else rtd.build.jobs.post_install,
       },
+      tools+: {
+        python: settings.supported_python_versions[std.length(settings.supported_python_versions) - 1],
+      },
     },
     sphinx+: {
       fail_on_warning: settings.sphinx_fail_on_warning,

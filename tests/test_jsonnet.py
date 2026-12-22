@@ -119,7 +119,24 @@ def test_docs_only_uses_uv(package_manager: str) -> None:
                 'doc8', 'esbonio', 'restructuredtext-lint', 'sphinx', 'sphinx-immaterial'
             }
     assert pyproject['project']['dependencies'] == []
-    assert 'doc8' in pyproject['tool']
+    assert pyproject['tool']['doc8']['ignore-path'] == ['docs/_build']
+
+
+@pytest.mark.parametrize(('versions', 'expected'), [
+    (None, '3.14'),
+    (['3.13'], '3.13'),
+    (['3.12', '3.13'], '3.13'),
+])
+def test_readthedocs_python_is_newest_supported(versions: list[str] | None, expected: str) -> None:
+    override = '' if versions is None else f'supported_python_versions: {json.dumps(versions)}'
+    result = json.loads(
+        _jsonnet.evaluate_snippet('snippet',
+                                  f"""
+            local settings = (import 'defaults.libsonnet') + {{ {override} }};
+            settings.readthedocs.build.tools.python
+            """,
+                                  jpathdir=[str(_WISWA_JSONNET)]))
+    assert result == expected
 
 
 @pytest.mark.parametrize(('using_github', 'private', 'enabled'), [

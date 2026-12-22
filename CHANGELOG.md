@@ -15,7 +15,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   uv non-package project with `dev` and `docs` dependency groups (`docs_pyproject`). The project
   receives `docs/conf.py`, a toctree `docs/index.rst`, `.readthedocs.yaml`, `yarn gen-docs`, uv
   pre-commit hooks, and `yarn qa` (a strict Sphinx build, doc8, spelling, and formatting). Tests,
-  packaging, and Python linters are not generated.
+  packaging, and Python linters are not generated. Regeneration warns when an existing
+  `docs/conf.py` came from another project type. Wiswa does not overwrite `docs/conf.py`.
 - Generated Dependabot configuration updates pre-commit hooks weekly in one grouped pull request,
   after the same 7-day cooldown as the other ecosystems. Public projects set the pre-commit.ci
   `autoupdate_schedule` to `quarterly`. pre-commit.ci cannot disable or delay its autoupdate.
@@ -47,6 +48,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Generated `.readthedocs.yaml` uses the newest version in `supported_python_versions` instead of
+  Python 3.12. Sphinx requires Python 3.13 or later, and a 3.12 build did not install Sphinx.
+- Generated doc8 configuration ignores `docs/_build`. Sphinx copies the reStructuredText sources
+  into the build, and doc8 reported each error twice after `yarn gen-docs`.
 - Generated Ruff configuration, the Claude Python rules, and the test `pyproject.toml` use the rule
   names from Ruff 0.17.7 (for example `exception-class-without-error-suffix` and
   `too-many-parameters`). Ruff 0.17.7 reports each old name as `renamed-rule`.

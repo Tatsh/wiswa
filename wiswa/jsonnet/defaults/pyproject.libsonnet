@@ -30,6 +30,11 @@
     coverage: import 'defaults/coverage.libsonnet',
     /** Configuration for doc8, a documentation linter. */
     doc8: {
+      /**
+       * doc8 does not check files under docs/_build. Sphinx copies the reStructuredText sources into
+       * the build.
+       */
+      'ignore-path': ['docs/_build'],
       /** Maximum line length for documentation files. */
       'max-line-length': 100,
     },
