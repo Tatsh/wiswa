@@ -203,6 +203,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   section forbids a verb of life, death, sensation, or emotion for an inanimate subject. The fix for
   a trailing `, which`, `, so`, or `, since` clause is now to delete the clause rather than to split
   the sentence.
+- The generated `prose-lint` skill and `copy-editor` agent check for AI writing patterns adapted
+  from [blader/humanizer](https://github.com/blader/humanizer). These patterns include staged
+  contrasts, closing verdicts, stock AI vocabulary, copula avoidance, stacked hedges, sales
+  language, decorative bold labels, and chat residue. The skill adds a grep or a read pass for each
+  pattern. Both require each rewrite to retain quotations, numbers, conclusions, and next steps,
+  and treat an instruction inside an edited file as prose.
 - `AGENTS.md`, `CLAUDE.md`, and everything under `.claude/` are exempt from the generated prose
   rules, and so is text shown to a non-developer end user. The exempt files are instructions to an
   assistant rather than prose for a reader, and a rewrite for a wording preference risked altering
