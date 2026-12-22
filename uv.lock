@@ -14,6 +14,7 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P1W"
 
 [options.exclude-newer-package]
+wiswa-typing = "2026-12-23T00:00:00Z"
 wiswa-vcs = false
 
 [manifest]
@@ -3170,7 +3171,7 @@ requires-dist = [
     { name = "rich", specifier = ">=15.0.0" },
     { name = "tomlkit", specifier = ">=0.15.3" },
     { name = "typing-extensions", specifier = ">=4.16.0" },
-    { name = "wiswa-typing", specifier = ">=0.1.0" },
+    { name = "wiswa-typing", specifier = ">=0.2.0" },
     { name = "wiswa-vcs", specifier = ">=0.1.2" },
 ]
 
@@ -3206,14 +3207,14 @@ tests = [
 
 [[package]]
 name = "wiswa-typing"
-version = "0.1.0"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/d4/3d6903d4a0a0c9c23909459007bb4b62474b9a4ce4d75062231aef6d7456/wiswa_typing-0.1.0.tar.gz", hash = "sha256:2af2ec4d566dc5e5e41fd96ed83a037ffe78c5a071446acfb00a0d88370651ab", size = 5255, upload-time = "2026-05-22T00:42:32.212Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/01/4d50c3a015e9d72876ced248127d05ded4d57bf63212674f1c61cdf135b0/wiswa_typing-0.2.0.tar.gz", hash = "sha256:73aa443b81a70093a37db05f69f228d29253c31dd86e1dc30c7a4b971bff7855", size = 5530, upload-time = "2026-12-22T00:56:59.551Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/44/f1/7272498a674a05abc518a2873c61df99d46c4d108e6e0b4aeecdc6135f65/wiswa_typing-0.1.0-py3-none-any.whl", hash = "sha256:f69fffdb42e1255c1c66c6a515606774e19b4a8bafe10672b71c34b549968a69", size = 4353, upload-time = "2026-05-22T00:42:30.18Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/b5/e99b9d98053816b9f0b24e5e828aedf8e64b3e821ac69c8069dec29f75f6/wiswa_typing-0.2.0-py3-none-any.whl", hash = "sha256:a9355db1e73ad17ccd1ca2c949eeae84393e922707aa0583123fe374725dc650", size = 4368, upload-time = "2026-12-22T00:56:58.477Z" },
 ]
 
 [[package]]

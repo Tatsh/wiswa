@@ -56,7 +56,7 @@ dependencies = [
   "rich>=15.0.0",
   "tomlkit>=0.15.3",
   "typing-extensions>=4.16.0",
-  "wiswa-typing>=0.1.0",
+  "wiswa-typing>=0.2.0",
   "wiswa-vcs>=0.1.2"
 ]
 description = "A highly opinionated way to generate and maintain projects with Jsonnet."
@@ -241,6 +241,7 @@ default-groups = "all"
 exclude-newer = "1 week"
 
 [tool.uv.exclude-newer-package]
+wiswa-typing = "2026-12-23T00:00:00Z"
 wiswa-vcs = false
 
 [tool.yapf]

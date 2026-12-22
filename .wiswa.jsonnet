@@ -114,7 +114,7 @@ local utils = import 'utils.libsonnet';
       },
       uv+: {
         // First-party package; take new releases without waiting out exclude-newer.
-        'exclude-newer-package': { 'wiswa-vcs': false },
+        'exclude-newer-package': { 'wiswa-typing': '2026-12-23T00:00:00Z', 'wiswa-vcs': false },
       },
       ty+: {
         src+: {
