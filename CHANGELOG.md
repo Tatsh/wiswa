@@ -203,6 +203,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   section forbids a verb of life, death, sensation, or emotion for an inanimate subject. The fix for
   a trailing `, which`, `, so`, or `, since` clause is now to delete the clause rather than to split
   the sentence.
+- The generated `prose.md` rules ban the same AI writing patterns, with the same retention rule for
+  quotations, numbers, and conclusions.
 - The generated `prose-lint` skill and `copy-editor` agent check for AI writing patterns adapted
   from [blader/humanizer](https://github.com/blader/humanizer). These patterns include staged
   contrasts, closing verdicts, stock AI vocabulary, copula avoidance, stacked hedges, sales
