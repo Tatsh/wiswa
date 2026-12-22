@@ -73,6 +73,10 @@ local utils = import 'utils.libsonnet';
     format: 'clang-format -i %s && prettier --write . && markdownlint-cli2 --config package.json --configPointer /markdownlint-cli2 --fix' % settings.clang_format_args,
     qa: 'yarn check-spelling && yarn check-formatting',
   },
+  local docs_only_scripts(settings) = {
+    qa: std.join(' && ', (if settings.want_docs then ['yarn gen-docs', 'uv run doc8 docs'] else [])
+                         + ['yarn check-spelling', 'yarn check-formatting']),
+  },
   typescript_dev_deps(settings):: {
     // typescript-eslint and ts-jest cannot load the TypeScript 7 API, so `typescript` resolves to
     // the 6.x compatibility package until
@@ -224,6 +228,7 @@ local utils = import 'utils.libsonnet';
     } + if settings.project_type == 'python' then python_scripts(settings)
     else if settings.project_type == 'c++' || settings.project_type == 'c' then c_cpp_scripts(settings)
     else if settings.project_type == 'typescript' then top.typescript_scripts(settings)
+    else if settings.project_type == 'docs-only' then docs_only_scripts(settings)
     else {},
   } + (if settings.private then { private: true } else {}),
 }

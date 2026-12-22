@@ -129,13 +129,13 @@ no hand-written code changed, this is a **cruft update**. Indicators:
 
 - Only Wiswa-managed files changed (workflows,
   `package.json`,
-{%- if settings.project_type == 'python' %} `pyproject.toml`,
+{%- if settings.project_type in ('docs-only', 'python') %} `pyproject.toml`,
 {%- elif settings.project_type == 'c' or settings.project_type == 'c++' %} `CMakeLists.txt`,
 {%- elif settings.project_type == 'typescript' %} `tsconfig.json`,
 {%- endif %}
   `.pre-commit-config.yaml`, `.claude/agents/`, `.claude/rules/`,
   `CITATION.cff`, `.vscode/dictionary.txt`,
-{%- if settings.project_type == 'python' %} `uv.lock`,
+{%- if settings.project_type in ('docs-only', 'python') %} `uv.lock`,
 {% endif %}
   `.wiswa.jsonnet`, etc.).
 - No files under the primary module or

@@ -88,7 +88,9 @@ def test_docs_only_uses_uv(package_manager: str) -> None:
               project_type: 'docs-only',
             }};
             {{
+              docs_config: std.objectFields(settings.docs_conf.config),
               gen_docs: settings.package_json.scripts['gen-docs'],
+              qa: settings.package_json.scripts.qa,
               pyproject: settings.docs_pyproject,
               repos: [x.repo for x in settings.pre_commit_config.repos],
             }}
@@ -104,6 +106,9 @@ def test_docs_only_uses_uv(package_manager: str) -> None:
                 'year': ((), lambda: 2026),
             }))
     assert result['gen_docs'].startswith('uv run sphinx-build ')
+    assert result['qa'] == ('yarn gen-docs && uv run doc8 docs && yarn check-spelling && '
+                            'yarn check-formatting')
+    assert not any(key.startswith('datatables_') for key in result['docs_config'])
     assert 'https://github.com/astral-sh/uv-pre-commit' in result['repos']
     assert not any('ruff' in repo or 'yapf' in repo or 'poetry' in repo for repo in result['repos'])
     pyproject = result['pyproject']

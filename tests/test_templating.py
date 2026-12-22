@@ -568,6 +568,8 @@ async def test_write_templated_files_docs_only(tmp_path: Path, monkeypatch: pyte
         settings = _make_settings(project_type='docs-only', want_docs=want_docs)
         out = await _run_write(monkeypatch, tmp_path, module_path, settings)
     assert (out / 'docs/conf.py').exists() is want_docs
+    if want_docs:
+        assert 'sys.path' not in (out / 'docs/conf.py').read_text(encoding='utf-8')
     assert not (out / 'docs/badges.rst').exists()
     assert not (out / 'mymod/__init__.py').exists()
     readme = (out / 'README.md').read_text(encoding='utf-8')

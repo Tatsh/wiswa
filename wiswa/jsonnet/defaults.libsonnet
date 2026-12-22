@@ -1592,6 +1592,11 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
                                           } else {}),
     },
   } + (if settings.project_type == 'docs-only' then {
+         config+: {
+           datatables_class:: super.datatables_class,
+           datatables_options:: super.datatables_options,
+           datatables_version:: super.datatables_version,
+         },
          extensions: ['sphinx.ext.intersphinx', 'sphinx_immaterial'],
        } else {}),
   /**
