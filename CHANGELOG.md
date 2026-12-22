@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 
 - `docs-only` project type for reStructuredText Sphinx sites. The generated `pyproject.toml` is a
@@ -59,11 +61,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   complete. A PyInstaller `macos-15` job queued for a runner no longer fails the publish.
 - The generated PyInstaller workflow builds one universal2 macOS binary on the `macos-15` Arm64
   runner, published as `mac-universal2`, instead of separate `mac-x86_64` and `mac-arm64`
-  binaries. The runtime dependencies with a thin extension module are merged into universal2
-  wheels with `delocate-merge`, and an x86_64 half absent from PyPI is cross-compiled (with a
-  static x86_64 OpenSSL for `cryptography`). A `lipo` check rejects a binary without both
-  architectures. Only the Arm64 half runs in CI. `supported_platforms` selects the macOS build
-  with `'macos'` or `'macos-universal2'`. `'macos-arm64'` alone selects an Arm64 binary for a
+  binaries. Runtime dependencies with a thin extension module are merged into universal2 wheels
+  with `delocate-merge`, and an x86_64 half absent from PyPI is cross-compiled (with a static
+  x86_64 OpenSSL for `cryptography`). A `lipo` check rejects a binary without both architectures.
+  Only the Arm64 half runs in CI. `supported_platforms` selects the macOS build with `'macos'` or
+  `'macos-universal2'`. `'macos-arm64'` alone selects an Arm64 binary for a
   project whose dependencies have no x86_64 build, and `'macos-x86_64'` selects no macOS build.
 - The generated Flatpak manifest and `snapcraft.yaml` build from the project's Git repository at
   the release tag instead of a local directory. The Flatpak source is a `type: git` entry with
@@ -76,7 +78,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub macOS runners use the lowest available image per architecture: `macos-15` (arm64) and
   `macos-15-intel` (x86_64) instead of `macos-latest`.
 - Prettier formats `*.toml` with `singleQuote: false`. `prettier-plugin-toml` 3 applies
-  `singleQuote`, which conflicted with the double-quoted strings tomlkit writes.
+  `singleQuote`, and the resulting single quotes conflicted with the double-quoted strings tomlkit
+  writes.
 - Dependabot ignores TypeScript 7 for TypeScript projects until `typescript-eslint` supports it.
 - TypeScript projects with tests add `vite`, a required peer of vitest 5.
 - The `clang-format` workflow runs the clang-format version pinned by the `mirrors-clang-format`
@@ -84,20 +87,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and also runs when `.pre-commit-config.yaml` changes. The two versions formatted some constructs
   differently, and code that passed the pre-commit hook failed in CI.
 - The `Spelling` workflow runs `yarn check-spelling` (the project's locked cspell and dictionaries)
-  instead of `streetsidesoftware/cspell-action`, which bundles its own. `dict:update` drops words
-  the local dictionaries know, and the action then reported them (for example `worktree`). Unknown
-  words are still reported as annotations through cspell's `--issue-template`.
-- Generated workflows pass the zizmor `pedantic` persona. Every job has a `name`, which changes the
-  check names that branch protection rules match. Every workflow sets `concurrency`. A new push to a
-  pull request cancels the check runs of the previous push, and runs on the default branch are
+  instead of `streetsidesoftware/cspell-action`. The action bundles its own cspell and
+  dictionaries. `dict:update` drops words the local dictionaries include, and the action then
+  reported them (for example `worktree`). Unknown words are still reported as annotations through
+  cspell's `--issue-template`.
+- Generated workflows pass the zizmor `pedantic` persona. Every job has a `name`. Job names change
+  the check names that branch protection rules match. Every workflow sets `concurrency`. A new push
+  to a pull request cancels the check runs of the previous push, and runs on the default branch are
   never cancelled. Build, publish, and release workflows queue their runs (`queue: max`) instead of
   cancelling them.
 - `Release`, `CodeQL`, and `Cleanup` grant permissions on the job instead of the workflow. The
   publish jobs and the private build jobs drop write permissions their steps do not use.
 - Workflow `run` scripts read GitHub expressions from step environment variables instead of
   expanding them in the script.
-- The AppImage and PyInstaller workflows no longer restore the Poetry cache, matching the uv
-  setup.
+- The AppImage and PyInstaller workflows no longer restore the Poetry cache. The uv setup does not
+  restore it.
 - `.github/zizmor.yml` disables the `undocumented-permissions` audit.
 - The Flatpak workflow container image is the newest `freedesktop-<version>` tag of
   `ghcr.io/flathub-infra/flatpak-github-actions`, resolved on each regen and pinned by digest. The
@@ -106,7 +110,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instead of `peter-evans/create-pull-request`. An open pull request for the same branch is
   updated instead of duplicated. The job is skipped with a warning when the `MSYS2_TOKEN` secret
   is not set, as the WinGet job is for `WINGET_TOKEN`.
-- Generated `run` scripts pass shellcheck (the LuaRocks upload glob, an unused AppImage variable,
+- Generated `run` scripts pass ShellCheck (the LuaRocks upload glob, an unused AppImage variable,
   and a `cd` without a failure check in `publish-msys2.yml`).
 - The default `prettierignore` drops patterns for files Prettier has no parser for (`*.1`, `*.3`,
   `*.7`, `*.desktop`, `*.j2`, `*.jsonnet`, `*.libsonnet`, `*.lock`, and `.eslintignore`, and
@@ -124,16 +128,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Generated AppImage workflows convert icons to PNG and repair icon links and permissions before
   packaging with current `appimagetool` versions.
 - The default `prettierignore` lists `*.lock` again. `prettier-plugin-toml` parses `uv.lock`, and
-  the Prettier check failed on every `uv lock` that restored uv's own formatting.
+  the Prettier check failed on every `uv lock` that restored uv's formatting.
 - `publish-winget.yml` and `publish-msys2.yml` find the release from the commit of the completed
   `Release` run. The WinGet job required a `push` run on a `v*` branch, and `Release` runs from
-  `workflow_run` on the default branch, which skipped every WinGet update. The MSYS2 workflow
-  used `release: published`, which does not fire for a release that `Release` publishes with the
-  built-in token, and now runs after `Release`. Both skip drafts and prereleases.
+  `workflow_run` on the default branch. The mismatch skipped every WinGet update. The MSYS2
+  workflow used `release: published`. `release: published` does not fire for a release that
+  `Release` publishes with the built-in token. The MSYS2 workflow now runs after `Release`. Both
+  workflows skip drafts and prereleases.
 - `publish-winget.yml` skips releases without an installer asset (`.exe`, `.msi`, `.msix`, or
   `.appx`, including bundles).
 - The generated README PyPI version and pepy.tech downloads badges for Python projects use
-  `pypi_project_name` instead of `project_name`, so they work when the PyPI name differs.
+  `pypi_project_name` instead of `project_name`. The badges work when the PyPI name differs.
 - The Keep a Changelog fallback URL in generated `CHANGELOG.md` boilerplate is
   `https://keepachangelog.com/en/1.1.1/` instead of `1.1.0/`. Regeneration no longer downgrades
   existing `1.1.1/` links when the latest release tag is not published on keepachangelog.com or
@@ -150,7 +155,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The `macos-15-intel` runner and the `OPENSSL_STATIC` step from the generated PyInstaller
   workflow. GitHub retires its Intel macOS images on 29 November 2027.
 - Python 3.10 support, in Wiswa and in the generated projects. `supported_python_versions` defaults
-  to 3.11 to 3.14, so projects that use the default require Python 3.11 after the next regen.
+  to 3.11 to 3.14. Projects that use the default require Python 3.11 after the next regen.
 - The experimental Clang scan-build workflow, its Pages workflow, `want_scan_build`, and
   `github.workflows.scan_build`. Regeneration deletes `.github/workflows/scan-build.yml` and the
   Pages workflow that published its reports, for every project type, and warns while either
@@ -1303,7 +1308,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 First version.
 
-[unreleased]: https://github.com/Tatsh/wiswa/compare/v0.6.1...HEAD
+[unreleased]: https://github.com/Tatsh/wiswa/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Tatsh/wiswa/compare/v0.6.2...v0.7.0
+[0.6.2]: https://github.com/Tatsh/wiswa/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Tatsh/wiswa/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Tatsh/wiswa/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/Tatsh/wiswa/compare/v0.5.1...v0.5.2

@@ -28,9 +28,9 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "WISWA" "1" "Sep 23, 2026" "0.6.2" "wiswa"
+.TH "WISWA" "1" "Dec 22, 2026" "0.7.0" "wiswa"
 .SH NAME
-wiswa \- wiswa v0.6.2
+wiswa \- wiswa v0.7.0
 .SH INSTALLATION
 .sp
 We recommend a \fBglobal\fP install so \fBwiswa\fP is on your \fBPATH\fP from any
@@ -489,6 +489,36 @@ enforcing the policy server\-side to complement the SHA pins in the generated wo
 \fBgithub.immutable_oidc_subject\fP opts the repository in to the immutable OIDC subject claim
 format, giving trusted publishing a stable, repository\-ID\-based subject.
 .UNINDENT
+.SS Static analysis scope
+.sp
+Set \fBstatic_analysis_paths\fP to the first\-party source and test paths for the
+project, such as \fB[\(aqsrc\(aq, \(aqtests\(aq]\fP, \fB[\(aqProject\(aq]\fP, or \fB[\(aqnative\(aq, \(aqtests\(aq]\fP\&.
+Paths are relative to the repository root. Files under \fB\&.vcpkg\fP or \fB3rdparty\fP
+are excluded, including nested \fB\&.vcpkg\fP and \fB3rdparty\fP directories.
+.sp
+When \fBwant_codeql\fP is set and the CodeQL languages include \fBc\-cpp\fP, Wiswa
+generates \fB\&.github/scripts/static\-analysis.py\fP from the configured paths. The
+CodeQL workflow runs the helper between analysis and upload to drop native
+findings outside the project paths. Manual C/C++ database extraction still
+includes dependency context. Findings without source locations are preserved.
+Custom native workflows must run the helper with \fB\-\-sarif FILE_OR_DIRECTORY\fP
+between analysis and upload. Actions and other language analyses retain their scope.
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  want_codeql: true,
+  static_analysis_paths: [\(aqsrc\(aq, \(aqtests\(aq],
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+Earlier releases also generated a Clang scan\-build workflow and a Pages workflow
+that published its reports. Regeneration deletes \fB\&.github/workflows/scan\-build.yml\fP
+and the scan\-build Pages workflow, and logs a warning while \fBwant_scan_build\fP or
+\fBgithub.workflows.scan_build\fP remains in \fB\&.wiswa.jsonnet\fP\&.
 .SH AUTHOR
 Andrew Udvare <audvare@gmail.com>
 .SH COPYRIGHT
