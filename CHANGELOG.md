@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Publish and Release gates passing on the result of a branch run. When a tag and a branch point at
+  the same commit, each workflow runs twice, and the gates read the newest run for the commit. A
+  failed tag build then did not block publishing. The gates now prefer the run for the tag
+
 ## [0.7.0] - 2026-12-22
 
 ### Added

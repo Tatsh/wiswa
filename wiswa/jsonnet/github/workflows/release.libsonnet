@@ -91,7 +91,10 @@ function(settings)
               process_workflow() {
                 local workflow="$1" treat_missing="$2"
                 local run status conclusion
-                run=$(gh run list --workflow "$workflow" --commit "$sha" --json status,conclusion --jq '.[0]') || run=''
+                # A tag push and a branch push of the same commit each start a run. Prefer the run
+                # for the tag, then any run for the commit.
+                run=$(gh run list --workflow "$workflow" --commit "$sha" --json headBranch,status,conclusion |
+                  jq -c --arg tag "$tag" '(map(select(.headBranch == $tag)) + .)[0]') || run=''
                 if [[ -z "$run" || "$run" == 'null' ]]; then
                   if [[ "$treat_missing" == 'pending' ]]; then
                     echo "Required workflow '$workflow' has not registered a run yet."
