@@ -600,6 +600,31 @@ local utils = import 'utils.libsonnet';
   githubRefCommitSha(owner, repo, ref)::
     std.native('githubRefCommitSha')(owner, repo, ref),
   /**
+   * @brief Pin every GitHub hook repository of a pre-commit configuration to a full commit SHA.
+   *
+   * zizmor rejects a hook revision that is a tag or an abbreviated SHA. A repository outside
+   * GitHub, a `local` or `meta` repository, and a revision that is already a full SHA are not
+   * changed.
+   *
+   * @param config The `.pre-commit-config.yaml` object.
+   * @returns The configuration with each revision resolved with `githubRefCommitSha`.
+   * @pt object
+   * @rv object
+   */
+  pinPreCommitRepos(config)::
+    local prefix = 'https://github.com/';
+    local isFullSha(rev) = std.length(rev) == 40 &&
+                           std.all([std.member('0123456789abcdef', c) for c in std.stringChars(rev)]);
+    local pin(repo) =
+      if std.objectHas(repo, 'rev') && std.startsWith(repo.repo, prefix) && !isFullSha(repo.rev) then
+        local path = std.split(std.rstripChars(repo.repo[std.length(prefix):], '/'), '/');
+        local name = if std.endsWith(path[1], '.git') then
+          path[1][:std.length(path[1]) - 4]
+        else path[1];
+        repo { rev: $.githubRefCommitSha(path[0], name, repo.rev) }
+      else repo;
+    config { repos: [pin(repo) for repo in config.repos] },
+  /**
    * @brief Get the latest release tag for a GitHub repository.
    *
    * Requires a native function `githubLatestReleaseTag` to be defined in the Jsonnet environment.

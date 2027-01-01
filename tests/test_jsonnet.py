@@ -311,6 +311,41 @@ def test_github_pages_uri(username: str, project_name: str, expected: str) -> No
                                   jpathdir=[str(_WISWA_JSONNET)])) == expected
 
 
+def test_pin_pre_commit_repos() -> None:
+    full_sha = '0123456789abcdef0123456789abcdef01234567'
+    config = {
+        'repos': [{
+            'repo': 'https://github.com/owner/tagged',
+            'rev': 'v1.0.0'
+        }, {
+            'repo': 'https://github.com/owner/suffixed.git',
+            'rev': 'b6045d7'
+        }, {
+            'repo': 'https://github.com/owner/pinned',
+            'rev': full_sha
+        }, {
+            'repo': 'https://gitlab.com/owner/elsewhere',
+            'rev': 'v2.0.0'
+        }, {
+            'repo': 'local'
+        }]
+    }
+    result = json.loads(
+        _jsonnet.evaluate_snippet('',
+                                  f"""
+            local utils = import 'utils.libsonnet';
+            utils.pinPreCommitRepos({json.dumps(config)})
+            """,
+                                  jpathdir=[str(_WISWA_JSONNET)],
+                                  native_callbacks={
+                                      'githubRefCommitSha': (
+                                          ('o', 'r', 'f'), lambda o, r, f: f'{o}/{r}@{f}')
+                                  }))
+    assert [repo.get('rev') for repo in result['repos']] == [
+        'owner/tagged@v1.0.0', 'owner/suffixed@b6045d7', full_sha, 'v2.0.0', None
+    ]
+
+
 async def test_evaluate_jsonnet_file(mocker: MockerFixture) -> None:
     mock_jsonnet = mocker.patch('wiswa.tool.utils.jsonnet._jsonnet')
     mock_jsonnet.evaluate_file.return_value = '{"key": "value"}'

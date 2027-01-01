@@ -255,6 +255,7 @@ resp
 ripgreprc
 rockspec
 rstcheck
+rstrip
 rsvg
 ruiquelhas
 rustup

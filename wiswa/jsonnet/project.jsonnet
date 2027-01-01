@@ -65,7 +65,7 @@ function(settings)
   {
     '.gitattributes': utils.manifestLines(settings.gitattributes),
     '.gitignore': utils.manifestLines(settings.gitignore),
-    '.pre-commit-config.yaml': utils.manifestYaml(settings.pre_commit_config),
+    '.pre-commit-config.yaml': utils.manifestYaml(utils.pinPreCommitRepos(settings.pre_commit_config)),
     '.prettierignore': utils.manifestLines(settings.prettierignore),
     '.vscode/extensions.json': std.manifestJson(settings.vscode.extensions),
     '.vscode/launch.json': std.manifestJson(settings.vscode.launch),
