@@ -1262,8 +1262,8 @@ local gitlab_opinionated = import 'defaults/gitlab.libsonnet';
   /**
    * @brief If the `clang-format` workflow is generated. On by default for C and C++ projects. Any
    *     other project type with C or C++ sources can turn it on, set `clang_format_args`, and add
-   *     the `mirrors-clang-format` hook to `pre_commit_config`. The workflow runs the version that
-   *     hook pins in `.pre-commit-config.yaml`.
+   *     the `mirrors-clang-format` hook to `pre_commit_config`. The workflow runs the release of
+   *     that hook's tag in `pre_commit_config`.
    */
   want_clang_format: self.project_type == 'c' || self.project_type == 'c++',
   /**

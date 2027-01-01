@@ -16,6 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   failed tag build then did not block publishing. The gates now prefer the run for the tag
 - zizmor 1.34.0 failing every commit on `unpinned-uses`. The generated `.pre-commit-config.yaml`
   now pins each GitHub hook repository to the full commit SHA of its tag or abbreviated SHA.
+- `clang-format` workflow passing the commit SHA of the pinned hook to pipx as a version. The
+  workflow now runs the release of the hook's tag, written when the workflow is generated.
 
 ## [0.7.0] - 2026-12-22
 

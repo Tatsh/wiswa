@@ -346,6 +346,31 @@ def test_pin_pre_commit_repos() -> None:
     ]
 
 
+def test_clang_format_workflow_uses_hook_tag() -> None:
+    settings = {
+        'clang_format_args': 'src/*.cpp',
+        'default_branch': 'master',
+        'pre_commit_config': {
+            'repos': [{
+                'repo': 'https://github.com/pre-commit/mirrors-clang-format',
+                'rev': 'v23.1.8'
+            }]
+        },
+        'qa_runs_on': 'ubuntu-latest'
+    }
+    workflow = json.loads(
+        _jsonnet.evaluate_snippet(
+            '',
+            f"""
+            (import 'github/workflows/clang-format.libsonnet')({json.dumps(settings)})
+            """,
+            jpathdir=[str(_WISWA_JSONNET)],
+            native_callbacks={'githubLatestActionSha': (('o', 'r'), lambda *_: 'sha')}))
+    run = workflow['jobs']['clang-format']['steps'][1]['run']
+    assert "--spec 'clang-format==23.1.8' clang-format --dry-run --Werror src/*.cpp" in run
+    assert 'pre-commit-config' not in run
+
+
 async def test_evaluate_jsonnet_file(mocker: MockerFixture) -> None:
     mock_jsonnet = mocker.patch('wiswa.tool.utils.jsonnet._jsonnet')
     mock_jsonnet.evaluate_file.return_value = '{"key": "value"}'
